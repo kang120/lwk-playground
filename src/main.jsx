@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import IcelandMap from './Map.jsx';
+import TripMap from './Map.jsx';
+import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
 import { getAll, savePhoto, saveTrackerPoints } from './db.js';
@@ -58,6 +59,14 @@ function TrackerSetup({ onClose, count, syncError }) {
   </div>;
 }
 function App() {
+  const [regionId, setRegionId] = useState(() => initialRegion({ getItem: key => localStorage.getItem(key) }));
+  const [viewRequest, setViewRequest] = useState(0);
+  const region = regionById(regionId);
+  useEffect(() => {
+    document.title = region.name + ' - My trip map';
+    try { localStorage.setItem('iceland-map-region', region.id); } catch {}
+  }, [region]);
+  const selectRegion = id => { setRegionId(id); setViewRequest(previous => previous + 1); };
   const [legacySessions, setLegacySessions] = useState([]), [points, setPoints] = useState([]);
   const [memories, setMemories] = useState([]), [currentLocation, setCurrentLocation] = useState(null);
   const [savingPhoto, setSavingPhoto] = useState(false), [ready, setReady] = useState(false);
@@ -67,7 +76,10 @@ function App() {
   const mapRef = useRef(null), fileInput = useRef(null);
   const pointCache = useRef(new Map()), cursor = useRef(0);
   const sessions = useMemo(() => [...legacySessions, ...trackerSessions(points)], [legacySessions, points]);
-  const photoTotal = memories.reduce((total, memory) => total + (memory.photoIds?.length || 0), 0);
+  const visibleMemories = useMemo(() => memories.filter(memory => inRegion(memory.location, region)), [memories, region]);
+  const visibleSessions = useMemo(() => sessionsInRegion(sessions, region), [sessions, region]);
+  const visiblePointTotal = visibleSessions.reduce((total, session) => total + session.points.length, 0);
+  const photoTotal = visibleMemories.reduce((total, memory) => total + (memory.photoIds?.length || 0), 0);
   const showMessage = (text, error = false) => setMessage({ text, error });
   useEffect(() => {
     let active = true, working = false;
@@ -119,15 +131,16 @@ function App() {
       const memory = { id: crypto.randomUUID(), date: new Date().toISOString(), location, photoIds: [photo.id] };
       await savePhoto(memory, photo);
       setMemories(previous => [...previous, memory]); setCurrentLocation(location);
-      mapRef.current?.setView([location.lat, location.lng], 12);
-      showMessage('Photo saved on this device. Click its pin to see it.');
+      const photoRegion = regionForLocation(location);
+      if (photoRegion) setRegionId(photoRegion.id);
+      showMessage(photoRegion ? 'Photo saved on this device. Click its pin to see it.' : 'Photo saved on this device, outside the Iceland and Singapore map areas.');
     } catch (error) { showMessage(error.message, true); }
     finally { setSavingPhoto(false); }
   };
   return <div className="app">
     <header className="header">
-      <button className="brand" title="Show Iceland" onClick={() => mapRef.current?.fitBounds([[63.3,-24.7],[66.6,-13.3]], { padding:[45,45] })}>
-        <span className="brand-icon"><Icon name="mountain" size={26}/></span><span>Iceland<span className="brand-subtitle">My trip map</span></span>
+      <button className="brand" title={`Show ${region.name}`} onClick={() => selectRegion(region.id)}>
+        <span className="brand-icon"><Icon name="mountain" size={26}/></span><span>{region.name}<span className="brand-subtitle">My trip map</span></span>
       </button>
       <div className="actions">
         <button className="button record-button backup-button" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}>Backup</button>
@@ -136,20 +149,18 @@ function App() {
         <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
       </div>
     </header>
+    <nav className="country-navigation" aria-label="Choose country">
+      {REGIONS.map(country => <button type="button" key={country.id} aria-pressed={country.id === region.id} onClick={() => selectRegion(country.id)}>{country.name}</button>)}
+    </nav>
     <main className="map-area">
-      <IcelandMap sessions={sessions} memories={memories} currentLocation={currentLocation} mapRef={mapRef} onError={text => setMessage(previous => previous || { text, error:false })}/>
-      {!photoTotal && !points.length && !legacySessions.some(session => session.points.length) && <div className="map-hint"><Icon name="pin" size={19}/><span>Connect OwnTracks to record your path in the background.</span></div>}
+      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onError={text => setMessage(previous => previous || { text, error:false })}/>
+      {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className="record-status">{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${points.length} locations synced` : 'Waiting for OwnTracks')}</span><span>{photoTotal} photos on this device</span></footer>
+    <footer className="footer"><span className="record-status">{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><span>{photoTotal} photos in {region.name}</span></footer>
     {backup && <BackupDialog onClose={() => setBackup(false)} onImported={added => {
       setMemories(previous => [...new Map([...previous, ...added].map(memory => [memory.id, memory])).values()]);
-      if (added.length) {
-        const locations = added.map(memory => [memory.location.lat, memory.location.lng]);
-        if (locations.length === 1) mapRef.current?.setView(locations[0], 12);
-        else mapRef.current?.fitBounds(locations, { padding: [45, 45], maxZoom: 12 });
-      }
-    }}/>}
+   }}/> }
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
   </div>;
 }

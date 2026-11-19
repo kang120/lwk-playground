@@ -4,30 +4,24 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import PhotoGallery from './PhotoGallery.jsx';
 import { groupPhotoPins } from './photo-pins.js';
+import { inRegion } from './regions.js';
+import { focusRegion, resizeRegion } from './map-view.js';
 
-export default function IcelandMap({ sessions, memories, currentLocation, onError, mapRef }) {
-  const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null);
+export default function TripMap({ region, viewRequest, sessions, memories, currentLocation, onError, mapRef }) {
+  const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null), coastLayer = useRef(null);
+  const focusedLocation = useRef(null);
   const [gallery, setGallery] = useState(null);
   const callbacks = useRef({ onError });
   callbacks.current = { onError };
   useEffect(() => {
-    const map = L.map(container.current, { zoomControl: false, minZoom: 3 }).setView([64.9, -18.6], 6);
+    const map = L.map(container.current, { zoomControl: false, minZoom: 0, maxZoom: 19, zoomSnap: 0.25, maxBoundsViscosity: 1, bounceAtZoomLimits: false }).setView(region.center, region.zoom);
     mapRef.current = map;
     map.createPane('atlas').style.zIndex = 150;
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    let active = true;
-    const coast = L.layerGroup().addTo(map);
-    fetch('/assets/iceland.geo.json').then(response => {
-      if (!response.ok) throw new Error('Map outline unavailable.');
-      return response.json();
-    }).then(shape => {
-      if (!active) return;
-      L.geoJSON(shape, { pane: 'atlas', style: { color: '#9cae9b', weight: 1, fillColor: '#edf0e4', fillOpacity: 1 }, interactive: false }).addTo(coast);
-      coast.eachLayer(layer => layer.bringToBack?.());
-    }).catch(() => {});
+    coastLayer.current = L.layerGroup().addTo(map);
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
+      maxZoom: 19, noWrap: true,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
     }).addTo(map);
     let tileWarningShown = false;
@@ -41,9 +35,31 @@ export default function IcelandMap({ sessions, memories, currentLocation, onErro
     photoLayer.current = L.layerGroup().addTo(map);
     const resize = new ResizeObserver(() => map.invalidateSize());
     resize.observe(container.current);
-    map.fitBounds([[63.3, -24.7], [66.6, -13.3]], { padding: [45, 45] });
-    return () => { active = false; resize.disconnect(); map.remove(); mapRef.current = null; };
+    return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
   }, []);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = L.latLngBounds(region.bounds);
+    focusRegion(map, bounds);
+    const resized = () => resizeRegion(map, bounds);
+    map.on('resize', resized);
+    return () => { map.off('resize', resized); };
+  }, [region, viewRequest]);
+  useEffect(() => {
+    const coast = coastLayer.current;
+    const controller = new AbortController();
+    coast.clearLayers();
+    fetch(region.outline, { signal: controller.signal }).then(response => {
+      if (!response.ok) throw new Error('Map outline unavailable.');
+      return response.json();
+    }).then(shape => {
+      if (controller.signal.aborted) return;
+      L.geoJSON(shape, { pane: 'atlas', style: { color: '#9cae9b', weight: 1, fillColor: '#edf0e4', fillOpacity: 1 }, interactive: false }).addTo(coast);
+      coast.eachLayer(layer => layer.bringToBack?.());
+    }).catch(() => {});
+    return () => controller.abort();
+  }, [region]);
   useEffect(() => {
     const group = routeLayer.current;
     if (!group) return;
@@ -83,13 +99,16 @@ export default function IcelandMap({ sessions, memories, currentLocation, onErro
     return () => { map.off('zoomend', renderPins); group.clearLayers(); };
   }, [memories]);
   useEffect(() => {
-    if (!currentLocation || !mapRef.current) return;
+    if (!inRegion(currentLocation, region) || !mapRef.current) return;
     const map = mapRef.current;
     const dot = L.circleMarker([currentLocation.lat, currentLocation.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#2a7bc6', fillOpacity: 1 }).addTo(map);
-    if (!map.getBounds().pad(-0.15).contains([currentLocation.lat, currentLocation.lng])) map.panTo([currentLocation.lat, currentLocation.lng]);
+    if (focusedLocation.current !== currentLocation) {
+      focusedLocation.current = currentLocation;
+      map.setView([currentLocation.lat, currentLocation.lng], Math.max(map.getMinZoom(), 12), { animate: false });
+    }
     return () => map.removeLayer(dot);
-  }, [currentLocation]);
-  return <><div ref={container} className="iceland-map" aria-label="Iceland map with your recorded path and photo pins" />
+  }, [currentLocation, region]);
+  return <><div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path and photo pins`} />
     {gallery && createPortal(<PhotoGallery photos={gallery.photos} onResize={gallery.onResize}/>, gallery.content)}
   </>;
 }

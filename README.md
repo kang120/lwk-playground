@@ -98,3 +98,21 @@ Overlapping photo markers share a numbered pin at the current zoom level. Open
 it and use Previous / Next to browse every original with its saved date. Zooming
 in separates nearby places while photos at identical coordinates stay together.
 This changes display only; photo IDs, coordinates and backups remain unchanged.
+
+## Country navigation
+
+Use Iceland or Singapore above the map to switch destinations; press the selected
+country again to return to its overview. The app remembers the selection on this
+device. Pan and zoom limits keep the map around the selected country. Routes,
+photo pins and counts show that map area; excluded route points break the line
+rather than connecting separate visits. Areas use bounding boxes including the
+coast and nearby islands, not exact political-border checks.
+
+New geotagged photos switch to the matching country view. Imported photos stay
+available under their respective country buttons. Recording and backup still
+include all locations and photos, independently of the selected view.
+
+Singapore's offline outline is extracted from Natural Earth's 1:10m countries
+([source](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_countries.geojson),
+[public-domain terms](https://www.naturalearthdata.com/about/terms-of-use/)). It is
+a simplified outline; street map detail still needs internet.
