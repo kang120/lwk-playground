@@ -1,10 +1,12 @@
 ﻿# Iceland Map
 
-One map. Two controls: iPhone tracker setup, and Add photo.
+One map. Three controls: iPhone tracker setup, Add photo, and Backup.
 
 - OwnTracks on iPhone records GPS in the background and posts it to our backend.
 - The map automatically loads the backend path and caches it for offline viewing.
 - Photo pins store and display original photos on the current device.
+- Backup exports backend locations and device-local original photos in one ZIP.
+- Import restores photo pins on another device, preserving dates and coordinates.
 
 Keep the Site owner-private. Keep GPS coordinates and tracker secrets out of logs,
 client source, and public files. The main screen must remain a simple map.

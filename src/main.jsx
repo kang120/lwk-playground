@@ -2,6 +2,7 @@
 import { createRoot } from 'react-dom/client';
 import IcelandMap from './Map.jsx';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
+import BackupDialog from './BackupDialog.jsx';
 import { getAll, savePhoto, saveTrackerPoints } from './db.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
@@ -61,6 +62,7 @@ function App() {
   const [memories, setMemories] = useState([]), [currentLocation, setCurrentLocation] = useState(null);
   const [savingPhoto, setSavingPhoto] = useState(false), [ready, setReady] = useState(false);
   const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
+  const [backup, setBackup] = useState(false);
   const [syncError, setSyncError] = useState(''), [synced, setSynced] = useState(false);
   const mapRef = useRef(null), fileInput = useRef(null);
   const pointCache = useRef(new Map()), cursor = useRef(0);
@@ -128,6 +130,7 @@ function App() {
         <span className="brand-icon"><Icon name="mountain" size={26}/></span><span>Iceland<span className="brand-subtitle">My trip map</span></span>
       </button>
       <div className="actions">
+        <button className="button record-button backup-button" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}>Backup</button>
         <button className="button record-button" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
         <button className="button photo-button" disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/>{savingPhoto ? 'Saving…' : 'Add photo'}</button>
         <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
@@ -139,6 +142,14 @@ function App() {
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
     <footer className="footer"><span className="record-status">{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${points.length} locations synced` : 'Waiting for OwnTracks')}</span><span>{photoTotal} photos on this device</span></footer>
+    {backup && <BackupDialog onClose={() => setBackup(false)} onImported={added => {
+      setMemories(previous => [...new Map([...previous, ...added].map(memory => [memory.id, memory])).values()]);
+      if (added.length) {
+        const locations = added.map(memory => [memory.location.lat, memory.location.lng]);
+        if (locations.length === 1) mapRef.current?.setView(locations[0], 12);
+        else mapRef.current?.fitBounds(locations, { padding: [45, 45], maxZoom: 12 });
+      }
+    }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
   </div>;
 }

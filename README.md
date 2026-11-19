@@ -1,6 +1,6 @@
 ﻿# Iceland Map
 
-A map with two controls: **iPhone tracker** and **Add photo**.
+A simple map with **iPhone tracker**, **Add photo**, and **Backup**.
 
 OwnTracks on iPhone records locations in the background and sends them to the
 private backend. Open the map to see the path and add photo pins.
@@ -63,3 +63,31 @@ background transmission. This project does not build a custom native iOS app.
 Vite's development-only picomatch advisory remains recorded at
 [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf).
 The development server is loopback-only; Vite is not in the hosted Worker.
+
+## Backup and transfer
+
+Open **Backup**, choose **Export locations & photos**, then **Save ZIP**. Export
+fetches all backend locations, includes any older browser routes, and adds the
+original photos and pins from the current device. Internet is required; an
+unavailable backend fails export instead of silently using an incomplete cached
+path. Locations received after export need a later backup.
+
+The ZIP contains `locations.json`, `locations.geojson`, `iceland-backup.json`,
+and a `photos/` folder of originals. Keep the ZIP intact. On the second device,
+open the same map, sign in, select **Backup**, and choose **Import photos from
+ZIP**. Dates and coordinates are restored without GPS permission. Existing
+photos are retained and repeat imports skip duplicates. GPS continues to load
+from the backend; import does not replace backend locations or the sync cursor.
+Photos remain local to each device. No credentials are included in backups.
+
+Each original is checked against its exported SHA-256 checksum before an atomic
+storage transaction. Invalid, damaged, conflicting or incomplete backups cannot
+partially add pins. Import accepts the original uncompressed ZIP format produced
+by this app, not a folder re-zipped by another tool. The backup limit is 2 GB,
+with the existing 40 MB limit per photo; device memory and free storage can impose
+lower limits.
+
+Backup tests cover original-byte round trips, full route pagination, duplicate
+imports, invalid archives, existing-data conflicts, and atomic storage rollback.
+Browser preview access was unavailable during this change; the actual iPhone
+Save to Files and file-picker flows still need a device check.
