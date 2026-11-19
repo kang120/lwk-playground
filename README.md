@@ -91,3 +91,10 @@ Backup tests cover original-byte round trips, full route pagination, duplicate
 imports, invalid archives, existing-data conflicts, and atomic storage rollback.
 Browser preview access was unavailable during this change; the actual iPhone
 Save to Files and file-picker flows still need a device check.
+
+## Photo pins
+
+Overlapping photo markers share a numbered pin at the current zoom level. Open
+it and use Previous / Next to browse every original with its saved date. Zooming
+in separates nearby places while photos at identical coordinates stay together.
+This changes display only; photo IDs, coordinates and backups remain unchanged.
