@@ -1,0 +1,144 @@
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import IcelandMap from './Map.jsx';
+import { getAll, savePhoto, saveTrackerPoints } from './db.js';
+import { fetchTrackerPage, trackerSessions } from './tracker.js';
+import './styles.css';
+
+function Icon({ name, size = 19 }) {
+  const paths = {
+    mountain: <><path d="m2 20 8-15 6 10 3-5 5 10H2Z"/><path d="m7 11 3 2 3-2"/></>,
+    phone: <><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></>,
+    camera: <><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></>,
+    close: <path d="m6 6 12 12M6 18 18 6"/>,
+    pin: <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
+  };
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+function TrackerSetup({ onClose, count, syncError }) {
+  const dialog = useRef(null);
+  const [status, setStatus] = useState(null), [error, setError] = useState('');
+  useEffect(() => {
+    const before = document.activeElement;
+    dialog.current.focus();
+    const controller = new AbortController();
+    fetch('/api/tracker/status', { signal: controller.signal, cache: 'no-store', redirect: 'error' })
+      .then(async response => { if (!response.ok) throw new Error('The tracker connection is unavailable. Please try again.'); setStatus(await response.json()); })
+      .catch(error => { if (error.name !== 'AbortError') setError(error.message); });
+    return () => { controller.abort(); before?.focus(); };
+  }, []);
+  const keys = event => {
+    if (event.key === 'Escape') onClose();
+    if (event.key !== 'Tab') return;
+    const items = [...dialog.current.querySelectorAll('button,a[href],summary')].filter(item => item.offsetParent !== null);
+    if (event.shiftKey && (document.activeElement === items[0] || document.activeElement === dialog.current)) { event.preventDefault(); items.at(-1)?.focus(); }
+    else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0]?.focus(); }
+  };
+  return <div className="setup-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="setup-dialog" role="dialog" aria-modal="true" aria-labelledby="tracker-title" ref={dialog} tabIndex={-1} onKeyDown={keys}>
+      <button className="setup-close" onClick={onClose} aria-label="Close tracker setup"><Icon name="close"/></button>
+      <h1 id="tracker-title">Connect your iPhone</h1>
+      <p>OwnTracks records your path while your phone is locked. Your map loads the saved path automatically.</p>
+      <ol className="setup-steps">
+        <li>Install <a href="https://apps.apple.com/sg/app/owntracks/id692424691" target="_blank" rel="noreferrer">OwnTracks</a> from the App Store.</li>
+        <li><a className="setup-download" href="/api/tracker/config" download="Iceland.owntracks.otrc" aria-disabled={!status?.configured} onClick={event => { if (!status?.configured) event.preventDefault(); }}>Download iPhone configuration</a> and open the downloaded file in OwnTracks using the iPhone Share menu.</li>
+        <li>Allow <strong>Always</strong> location access and enable <strong>Precise Location</strong> for OwnTracks.</li>
+        <li>In OwnTracks, select <strong>Move</strong> mode to record, or <strong>Quiet</strong> mode to stop.</li>
+      </ol>
+      <details><summary>If the configuration import is blocked</summary><p>OwnTracks disables file imports by default. Enable configuration-file imports in its Settings, then open the file again and confirm the listed changes. The file contains your private connection details; keep it to yourself.</p></details>
+      <p className="tracker-note">Leave OwnTracks running in the background; don’t swipe it away. It queues updates without internet and uploads them when the connection returns. Move mode uses extra battery.</p>
+      <p className={`tracker-connection ${error || syncError ? 'has-error' : ''}`} role="status">
+        {error || syncError || (!status ? 'Checking connection…' : !status.configured ? 'Server connection is not configured yet.' : count || status.count ? `Connected · ${Math.max(count,status.count)} locations received` : 'Ready · waiting for your first location')}
+      </p>
+      <button className="button photo-button" onClick={onClose}>Back to map</button>
+    </section>
+  </div>;
+}
+function App() {
+  const [legacySessions, setLegacySessions] = useState([]), [points, setPoints] = useState([]);
+  const [memories, setMemories] = useState([]), [currentLocation, setCurrentLocation] = useState(null);
+  const [savingPhoto, setSavingPhoto] = useState(false), [ready, setReady] = useState(false);
+  const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
+  const [syncError, setSyncError] = useState(''), [synced, setSynced] = useState(false);
+  const mapRef = useRef(null), fileInput = useRef(null);
+  const pointCache = useRef(new Map()), cursor = useRef(0);
+  const sessions = useMemo(() => [...legacySessions, ...trackerSessions(points)], [legacySessions, points]);
+  const photoTotal = memories.reduce((total, memory) => total + (memory.photoIds?.length || 0), 0);
+  const showMessage = (text, error = false) => setMessage({ text, error });
+  useEffect(() => {
+    let active = true, working = false;
+    const controller = new AbortController();
+    const sync = async () => {
+      if (working || !active || document.hidden) return;
+      working = true;
+      try {
+        let page;
+        do {
+          page = await fetchTrackerPage(cursor.current, controller.signal);
+          // Commit each page locally before advancing its cursor so interrupted sync can safely retry.
+          if (page.points.length) {
+            await saveTrackerPoints(page.points);
+            page.points.forEach(point => pointCache.current.set(point.id, point));
+            if (active) setPoints([...pointCache.current.values()]);
+          }
+          cursor.current = page.next;
+        } while (page.hasMore && active);
+        if (active) { setSynced(true); setSyncError(''); }
+      } catch (error) { if (active && error.name !== 'AbortError') setSyncError(navigator.onLine ? error.message : 'Offline · showing your saved path'); }
+      finally { working = false; }
+    };
+    Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints')]).then(([routes, photos, cached]) => {
+      if (!active) return;
+      setLegacySessions(routes); setMemories(photos);
+      pointCache.current = new Map(cached.map(point => [point.id, point]));
+      cursor.current = cached.reduce((maximum, point) => Math.max(maximum, point.sequence), 0);
+      setPoints(cached); setReady(true); sync();
+    }).catch(error => { if (active) showMessage(error.message, true); });
+    const visible = () => { if (!document.hidden) sync(); };
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('online', sync);
+    const timer = setInterval(sync, 15000);
+    return () => { active = false; controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', sync); };
+  }, []);
+  const attachPhoto = async file => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) return showMessage('Choose a JPEG, PNG, WebP, GIF, or AVIF photo.', true);
+    if (file.size > 40 * 1024 * 1024) return showMessage('Please choose a photo smaller than 40 MB.', true);
+    if (!navigator.geolocation) return showMessage('This browser does not support geolocation.', true);
+    setSavingPhoto(true); showMessage('Getting your location…');
+    try {
+      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
+        error => reject(new Error(error.code === 1 ? 'Allow location access to attach this photo.' : 'Could not get your location. Please try again.')),
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
+      const location = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
+      const photo = { id: crypto.randomUUID(), blob: file, name: file.name, type: file.type };
+      const memory = { id: crypto.randomUUID(), date: new Date().toISOString(), location, photoIds: [photo.id] };
+      await savePhoto(memory, photo);
+      setMemories(previous => [...previous, memory]); setCurrentLocation(location);
+      mapRef.current?.setView([location.lat, location.lng], 12);
+      showMessage('Photo saved on this device. Click its pin to see it.');
+    } catch (error) { showMessage(error.message, true); }
+    finally { setSavingPhoto(false); }
+  };
+  return <div className="app">
+    <header className="header">
+      <button className="brand" title="Show Iceland" onClick={() => mapRef.current?.fitBounds([[63.3,-24.7],[66.6,-13.3]], { padding:[45,45] })}>
+        <span className="brand-icon"><Icon name="mountain" size={26}/></span><span>Iceland<span className="brand-subtitle">My trip map</span></span>
+      </button>
+      <div className="actions">
+        <button className="button record-button" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
+        <button className="button photo-button" disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/>{savingPhoto ? 'Saving…' : 'Add photo'}</button>
+        <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
+      </div>
+    </header>
+    <main className="map-area">
+      <IcelandMap sessions={sessions} memories={memories} currentLocation={currentLocation} mapRef={mapRef} onError={text => setMessage(previous => previous || { text, error:false })}/>
+      {!photoTotal && !points.length && !legacySessions.some(session => session.points.length) && <div className="map-hint"><Icon name="pin" size={19}/><span>Connect OwnTracks to record your path in the background.</span></div>}
+      {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
+    </main>
+    <footer className="footer"><span className="record-status">{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${points.length} locations synced` : 'Waiting for OwnTracks')}</span><span>{photoTotal} photos on this device</span></footer>
+    {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
+  </div>;
+}
+createRoot(document.getElementById('root')).render(<App/>);
+if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

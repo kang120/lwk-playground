@@ -1,0 +1,156 @@
+﻿const encoder = new TextEncoder();
+export class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+export function json(value, status = 200, extra = {}) {
+  return Response.json(value, { status, headers: {
+    'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', ...extra,
+  } });
+}
+async function digest(value) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
+}
+export async function equalSecret(left, right) {
+  const [a, b] = await Promise.all([digest(left), digest(right)]);
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
+}
+export async function trackerPassword(serviceToken) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(serviceToken), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode('iceland-owntracks-ingest-v1')));
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+export async function ownTracksConfig(origin, serviceToken) {
+  if (!serviceToken) throw new HttpError(503, 'The iPhone connection has not been configured on this server.');
+  return {
+    _type: 'configuration', mode: 3, auth: true,
+    username: 'iceland', password: await trackerPassword(serviceToken),
+    url: origin + '/api/owntracks', deviceId: 'iphone', tid: 'IS',
+    httpHeaders: 'OAI-Sites-Authorization: Bearer ' + serviceToken,
+    monitoring: 0, locatorInterval: 30, locatorDisplacement: 25,
+    ignoreInaccurateLocations: 100, days: 30, positions: 5000,
+    extendedData: false, cmd: false, allowRemoteLocation: false,
+    remoteConfiguration: false, encryptionKey: '',
+  };
+}
+async function requireTracker(request, env) {
+  if (!env.OWNTRACKS_SERVICE_TOKEN) throw new HttpError(503, 'Tracker connection is not configured.');
+  const header = request.headers.get('authorization') || '';
+  let credentials = '';
+  try { if (header.startsWith('Basic ') && header.length < 1024) credentials = atob(header.slice(6)); } catch {}
+  const expected = 'iceland:' + await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN);
+  if (!await equalSecret(credentials, expected)) throw new HttpError(401, 'Tracker authentication failed.');
+}
+function requireVisitor(request) {
+  // Sites verifies this header and enforces the project's owner-only audience.
+  // Service requests have no visitor identity and cannot read routes or download setup files.
+  if (!request.headers.get('oai-authenticated-user-id')) throw new HttpError(401, 'Sign in to open your Iceland map.');
+}
+async function readJson(request) {
+  const limit = 64 * 1024;
+  if (Number(request.headers.get('content-length')) > limit) throw new HttpError(413, 'Tracker message is too large.');
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  let length = 0;
+  const chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.byteLength;
+    if (length > limit) { await reader.cancel(); throw new HttpError(413, 'Tracker message is too large.'); }
+    chunks.push(value);
+  }
+  if (!length) return null;
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  try { return JSON.parse(new TextDecoder().decode(bytes)); }
+  catch { throw new HttpError(400, 'Expected an OwnTracks JSON message.'); }
+}
+export async function locationRecord(payload, device, now = Date.now()) {
+  if (!payload || Array.isArray(payload) || typeof payload !== 'object') throw new HttpError(400, 'Invalid tracker message.');
+  if (payload._type === 'encrypted') throw new HttpError(400, 'Use the provided HTTPS configuration without additional payload encryption.');
+  if (typeof payload._type !== 'string') throw new HttpError(400, 'Missing OwnTracks message type.');
+  if (payload._type !== 'location') return null;
+  const { lat, lon, tst, acc } = payload;
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180
+    || !Number.isInteger(tst) || tst < 946684800 || tst > Math.floor(now / 1000) + 86400
+    || (acc != null && (!Number.isFinite(acc) || acc < 0 || acc > 100000))) {
+    throw new HttpError(400, 'Invalid location coordinates or timestamp.');
+  }
+  const fingerprint = `${device}:${tst}:${lat}:${lon}`;
+  const id = [...await digest(fingerprint)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return { id, device, observed_at: tst, latitude: lat, longitude: lon, accuracy: acc ?? null, received_at: Math.floor(now / 1000) };
+}
+function database(env) {
+  if (!env.DB) throw new HttpError(503, 'Route storage is unavailable. Please try again later.');
+  return env.DB;
+}
+export async function handleApi(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === '/api/owntracks') {
+    if (request.method !== 'POST') return json({ error: 'Use POST for tracker updates.' }, 405, { Allow: 'POST' });
+    await requireTracker(request, env);
+    const payload = await readJson(request);
+    if (payload == null) return json([]);
+    const messages = Array.isArray(payload) ? payload : [payload];
+    if (!messages.length || messages.length > 100) throw new HttpError(400, 'Invalid tracker message batch.');
+    const device = request.headers.get('x-limit-d') || 'iphone';
+    if (!/^[a-zA-Z0-9_-]{1,80}$/.test(device)) throw new HttpError(400, 'Invalid tracker device identifier.');
+    const records = (await Promise.all(messages.map(message => locationRecord(message, device)))).filter(Boolean);
+    // Validate the complete batch before writing; acknowledge only after durable storage succeeds.
+    if (records.length) await database(env).batch(records.map(point => database(env).prepare(
+      'INSERT INTO tracker_points (id,device,observed_at,latitude,longitude,accuracy,received_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING'
+    ).bind(point.id, point.device, point.observed_at, point.latitude, point.longitude, point.accuracy, point.received_at)));
+    return json([]);
+  }
+  requireVisitor(request);
+  if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
+  if (url.pathname === '/api/tracker/config') {
+    const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN);
+    return json(config, 200, { 'Content-Disposition': 'attachment; filename="Iceland-iPhone.otrc"', 'Content-Type': 'application/json; charset=utf-8' });
+  }
+  if (url.pathname === '/api/tracker/status') {
+    const status = await database(env).prepare('SELECT COUNT(*) AS count, MAX(observed_at) AS latest, MAX(received_at) AS received FROM tracker_points').first();
+    return json({ configured: !!env.OWNTRACKS_SERVICE_TOKEN, count: status.count, latest: status.latest, received: status.received });
+  }
+  if (url.pathname === '/api/tracker/points') {
+    const value = url.searchParams.get('after') || '0';
+    if (!/^\d{1,15}$/.test(value)) throw new HttpError(400, 'Invalid route cursor.');
+    const after = Number(value);
+    if (!Number.isSafeInteger(after)) throw new HttpError(400, 'Invalid route cursor.');
+    const { results } = await database(env).prepare(
+      'SELECT sequence,id,device,observed_at,latitude,longitude,accuracy,received_at FROM tracker_points WHERE sequence > ? ORDER BY sequence LIMIT 2001'
+    ).bind(after).all();
+    const rows = results.slice(0, 2000);
+    return json({ points: rows.map(row => ({
+      id: row.id, sequence: row.sequence, device: row.device,
+      lat: row.latitude, lng: row.longitude, accuracy: row.accuracy,
+      timestamp: new Date(row.observed_at * 1000).toISOString(), receivedAt: new Date(row.received_at * 1000).toISOString(),
+    })), next: rows.at(-1)?.sequence ?? after, hasMore: results.length > 2000 });
+  }
+  return json({ error: 'Not found.' }, 404);
+}
+export default {
+  async fetch(request, env) {
+    try {
+      const pathname = new URL(request.url).pathname;
+      if (pathname.startsWith('/api/')) return await handleApi(request, env);
+      requireVisitor(request);
+      // Replaced at build time with a map of the compiled web app's static files.
+      const file = ICELAND_ASSETS[pathname === '/' ? '/index.html' : pathname];
+      if (!file || !['GET','HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
+      const bytes = Uint8Array.from(atob(file.data), character => character.charCodeAt(0));
+      return new Response(request.method === 'HEAD' ? null : bytes, { headers: {
+        'Content-Type': file.type, 'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Cache-Control': pathname === '/sw.js' || pathname === '/' || pathname.endsWith('.html') ? 'private, no-cache' : 'private, max-age=86400',
+      } });
+    } catch (error) {
+      // Do not log request bodies, headers, coordinates, or configuration secrets.
+      return json({ error: error instanceof HttpError ? error.message : 'Could not save or load route data. Please try again.' }, error.status || 503);
+    }
+  },
+};
+const ICELAND_ASSETS = /* ICELAND_ASSETS */ {};

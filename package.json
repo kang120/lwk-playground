@@ -1,0 +1,20 @@
+{
+  "name": "iceland-journal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-sqlite server/dev.mjs",
+    "build": "vite build --configLoader native && node scripts/build-sw.mjs && node scripts/build-worker.mjs",
+    "preview": "node --experimental-sqlite server/dev.mjs --preview",
+    "test": "node --experimental-sqlite --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.0"
+  }
+}
