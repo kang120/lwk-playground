@@ -107,9 +107,11 @@ export async function handleApi(request, env) {
   }
   requireVisitor(request);
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
-  if (url.pathname === '/api/tracker/config') {
+  if (url.pathname === '/api/tracker/config' || url.pathname === '/api/tracker/settings') {
     const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN);
-    return json(config, 200, { 'Content-Disposition': 'attachment; filename="Iceland-iPhone.otrc"', 'Content-Type': 'application/json; charset=utf-8' });
+    return json(config, 200, url.pathname === '/api/tracker/config'
+      ? { 'Content-Disposition': 'attachment; filename="Iceland-iPhone.otrc"', 'Content-Type': 'application/json; charset=utf-8' }
+      : {});
   }
   if (url.pathname === '/api/tracker/status') {
     const status = await database(env).prepare('SELECT COUNT(*) AS count, MAX(observed_at) AS latest, MAX(received_at) AS received FROM tracker_points').first();

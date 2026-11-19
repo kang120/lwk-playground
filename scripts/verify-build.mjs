@@ -13,6 +13,7 @@ try {
  const sw=await worker.fetch(request('/sw.js'),env);assert.equal(sw.status,200);assert.ok(!(await sw.text()).includes('/api/tracker/config'));
  assert.equal((await worker.fetch(new Request('https://iceland.test/'),env)).status,401);
  const configResponse=await worker.fetch(request('/api/tracker/config'),env);assert.equal(configResponse.status,200);const config=await configResponse.json();
+ const manualResponse=await worker.fetch(request('/api/tracker/settings'),env);assert.equal(manualResponse.status,200);assert.equal(manualResponse.headers.get('content-disposition'),null);assert.equal((await manualResponse.json()).password,config.password);
  const ack=await worker.fetch(new Request(config.url,{method:'POST',headers:{Authorization:'Basic '+btoa(config.username+':'+config.password)},body:JSON.stringify({_type:'status'})}),env);
  assert.equal(ack.status,200);assert.deepEqual(await ack.json(),[]);
  assert.equal((await (await worker.fetch(request('/api/tracker/status'),env)).json()).count,0);

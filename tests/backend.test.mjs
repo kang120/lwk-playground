@@ -20,7 +20,7 @@ const now=Math.floor(Date.now()/1000)-60;
 
 test('anonymous and service callers cannot read routes or download tracker credentials',async t=>{
   const env=fixture(t);
-  for(const path of ['/api/tracker/points','/api/tracker/status','/api/tracker/config','/']){
+  for(const path of ['/api/tracker/points','/api/tracker/status','/api/tracker/config','/api/tracker/settings','/']){
     assert.equal((await read(env,path,{})).status,401);
     assert.equal((await read(env,path,{'OAI-Sites-Authorization':'Bearer test-only'})).status,401);
   }
@@ -40,6 +40,22 @@ test('iPhone configuration is private, compatible with OwnTracks, and starts in 
   assert.equal(config.password,await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN));
   assert.ok(config.httpHeaders.startsWith('OAI-Sites-Authorization: Bearer '));
   assert.notEqual(await trackerPassword('other-test-secret'),config.password);
+});
+test('manual settings stay private and work without configuration imports',async t=>{
+  const env=fixture(t);
+  const response=await read(env,'/api/tracker/settings');
+  assert.equal(response.status,200);
+  assert.match(response.headers.get('cache-control'),/no-store/);
+  assert.equal(response.headers.get('content-disposition'),null);
+  const settings=await response.json();
+  assert.equal(settings.url,origin+'/api/owntracks');
+  assert.equal(settings.username,'iceland');
+  assert.equal(settings.password,await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN));
+  assert.equal(settings.auth,true);
+  assert.equal(settings.httpHeaders,'OAI-Sites-Authorization: Bearer '+env.OWNTRACKS_SERVICE_TOKEN);
+  assert.equal(settings.remoteConfiguration,false);
+  const acknowledgement=await publish(env,{_type:'status'},AuthorizationHeader(settings.password));
+  assert.equal(acknowledgement.status,200);
 });
 test('authenticated uploads persist after the request, deduplicate retries, and keep original GPS timestamps',async t=>{
   const env=fixture(t),payload=point(now);

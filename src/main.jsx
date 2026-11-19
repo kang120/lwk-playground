@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import IcelandMap from './Map.jsx';
+import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import { getAll, savePhoto, saveTrackerPoints } from './db.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
@@ -18,6 +19,7 @@ function Icon({ name, size = 19 }) {
 function TrackerSetup({ onClose, count, syncError }) {
   const dialog = useRef(null);
   const [status, setStatus] = useState(null), [error, setError] = useState('');
+  const [manual, setManual] = useState(false);
   useEffect(() => {
     const before = document.activeElement;
     dialog.current.focus();
@@ -30,7 +32,7 @@ function TrackerSetup({ onClose, count, syncError }) {
   const keys = event => {
     if (event.key === 'Escape') onClose();
     if (event.key !== 'Tab') return;
-    const items = [...dialog.current.querySelectorAll('button,a[href],summary')].filter(item => item.offsetParent !== null);
+    const items = [...dialog.current.querySelectorAll('button,a[href],summary,input')].filter(item => item.offsetParent !== null);
     if (event.shiftKey && (document.activeElement === items[0] || document.activeElement === dialog.current)) { event.preventDefault(); items.at(-1)?.focus(); }
     else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0]?.focus(); }
   };
@@ -41,11 +43,11 @@ function TrackerSetup({ onClose, count, syncError }) {
       <p>OwnTracks records your path while your phone is locked. Your map loads the saved path automatically.</p>
       <ol className="setup-steps">
         <li>Install <a href="https://apps.apple.com/sg/app/owntracks/id692424691" target="_blank" rel="noreferrer">OwnTracks</a> from the App Store.</li>
-        <li><a className="setup-download" href="/api/tracker/config" download="Iceland.owntracks.otrc" aria-disabled={!status?.configured} onClick={event => { if (!status?.configured) event.preventDefault(); }}>Download iPhone configuration</a> and open the downloaded file in OwnTracks using the iPhone Share menu.</li>
+        <li>In OwnTracks Settings, choose <strong>HTTP</strong> mode and enter the connection settings below. URL and file imports can stay disabled.</li>
         <li>Allow <strong>Always</strong> location access and enable <strong>Precise Location</strong> for OwnTracks.</li>
         <li>In OwnTracks, select <strong>Move</strong> mode to record, or <strong>Quiet</strong> mode to stop.</li>
       </ol>
-      <details><summary>If the configuration import is blocked</summary><p>OwnTracks disables file imports by default. Enable configuration-file imports in its Settings, then open the file again and confirm the listed changes. The file contains your private connection details; keep it to yourself.</p></details>
+      <div className="manual-setup-entry"><p>Your private backend is already set up for this map.</p><button type="button" className="button record-button" disabled={!status?.configured} aria-expanded={manual} onClick={() => setManual(!manual)}>{manual ? 'Hide connection settings' : 'Show connection settings'}</button>{manual && <ManualTrackerSetup/>}</div>
       <p className="tracker-note">Leave OwnTracks running in the background; don’t swipe it away. It queues updates without internet and uploads them when the connection returns. Move mode uses extra battery.</p>
       <p className={`tracker-connection ${error || syncError ? 'has-error' : ''}`} role="status">
         {error || syncError || (!status ? 'Checking connection…' : !status.configured ? 'Server connection is not configured yet.' : count || status.count ? `Connected · ${Math.max(count,status.count)} locations received` : 'Ready · waiting for your first location')}
