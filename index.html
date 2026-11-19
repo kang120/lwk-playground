@@ -5,8 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Iceland" />
-  <meta name="theme-color" content="#2e5b48" />
-  <meta name="description" content="A simple Iceland trip map. Record your path, add a photo at your location, and click its pin to see it." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (() => {
+      let saved;
+      try { saved = localStorage.getItem('iceland-map-theme'); } catch {}
+      const theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+      document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#111827' : '#ffffff';
+    })();
+  </script>
+  <meta name="description" content="Your Iceland and Singapore travel journal. Save your route, pin your photos, and keep your memories." />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <link rel="manifest" href="/manifest.webmanifest" />

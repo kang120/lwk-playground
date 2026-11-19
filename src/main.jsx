@@ -1,6 +1,8 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import TripMap from './Map.jsx';
+import Icon from './Icon.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
@@ -8,16 +10,6 @@ import { getAll, savePhoto, saveTrackerPoints } from './db.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
 
-function Icon({ name, size = 19 }) {
-  const paths = {
-    mountain: <><path d="m2 20 8-15 6 10 3-5 5 10H2Z"/><path d="m7 11 3 2 3-2"/></>,
-    phone: <><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></>,
-    camera: <><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></>,
-    close: <path d="m6 6 12 12M6 18 18 6"/>,
-    pin: <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
-  };
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
 function TrackerSetup({ onClose, count, syncError }) {
   const dialog = useRef(null);
   const [status, setStatus] = useState(null), [error, setError] = useState('');
@@ -41,6 +33,7 @@ function TrackerSetup({ onClose, count, syncError }) {
   return <div className="setup-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="setup-dialog" role="dialog" aria-modal="true" aria-labelledby="tracker-title" ref={dialog} tabIndex={-1} onKeyDown={keys}>
       <button className="setup-close" onClick={onClose} aria-label="Close tracker setup"><Icon name="close"/></button>
+      <span className="dialog-symbol"><Icon name="phone" size={24}/></span>
       <h1 id="tracker-title">Connect your iPhone</h1>
       <p>OwnTracks records your path while your phone is locked. Your map loads the saved path automatically.</p>
       <ol className="setup-steps">
@@ -140,27 +133,30 @@ function App() {
   return <div className="app">
     <header className="header">
       <button className="brand" title={`Show ${region.name}`} onClick={() => selectRegion(region.id)}>
-        <span className="brand-icon"><Icon name="mountain" size={26}/></span><span>{region.name}<span className="brand-subtitle">My trip map</span></span>
+        <span className="brand-icon"><Icon name="mountain" size={25}/></span><span className="brand-copy">My trip map<span className="brand-subtitle">Travel journal</span></span>
       </button>
+      <ThemeToggle/>
       <div className="actions">
-        <button className="button record-button backup-button" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}>Backup</button>
-        <button className="button record-button" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
-        <button className="button photo-button" disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/>{savingPhoto ? 'Saving…' : 'Add photo'}</button>
+        <button className="button record-button backup-button" aria-label="Backup and transfer" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}><Icon name="archive" size={18}/><span>Backup</span></button>
+        <button className="button record-button" aria-label="Connect iPhone tracker" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
+        <button className="button photo-button" aria-label={savingPhoto ? 'Saving photo' : 'Add photo'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photo'}</span></button>
         <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
       </div>
     </header>
     <nav className="country-navigation" aria-label="Choose country">
-      {REGIONS.map(country => <button type="button" key={country.id} aria-pressed={country.id === region.id} onClick={() => selectRegion(country.id)}>{country.name}</button>)}
+      <span className="navigation-label"><Icon name="map" size={18}/>Destinations</span>
+      <div className="country-tabs">{REGIONS.map(country => <button type="button" key={country.id} aria-pressed={country.id === region.id} onClick={() => selectRegion(country.id)}>{country.name}</button>)}</div>
+      <span className="navigation-note">Routes & photo pins</span>
     </nav>
     <main className="map-area">
       <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onError={text => setMessage(previous => previous || { text, error:false })}/>
       {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className="record-status">{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><span>{photoTotal} photos in {region.name}</span></footer>
+    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
     {backup && <BackupDialog onClose={() => setBackup(false)} onImported={added => {
       setMemories(previous => [...new Map([...previous, ...added].map(memory => [memory.id, memory])).values()]);
-   }}/> }
+    }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
   </div>;
 }

@@ -11,5 +11,7 @@ One map with Iceland / Singapore navigation, iPhone tracker setup, Add photo, an
 
 Keep the Site owner-private. Keep GPS coordinates and tracker secrets out of logs,
 client source, and public files. The main screen must remain a simple map.
+Use the shared light/dark color tokens for all controls and map overlays; keep
+photo colors intact and preserve the user's saved appearance preference.
 
 See docs/iphone-setup.md for the user's one-time iPhone setup.

@@ -55,7 +55,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
       return response.json();
     }).then(shape => {
       if (controller.signal.aborted) return;
-      L.geoJSON(shape, { pane: 'atlas', style: { color: '#9cae9b', weight: 1, fillColor: '#edf0e4', fillOpacity: 1 }, interactive: false }).addTo(coast);
+      L.geoJSON(shape, { pane: 'atlas', style: { color: 'var(--map-outline)', weight: 1, fillColor: 'var(--map-land)', fillOpacity: 1 }, interactive: false }).addTo(coast);
       coast.eachLayer(layer => layer.bringToBack?.());
     }).catch(() => {});
     return () => controller.abort();
@@ -67,10 +67,10 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
     sessions.forEach(session => {
       const points = session.points.map(point => [point.lat, point.lng]);
       if (points.length > 1) {
-        L.polyline(points, { color: '#fff', weight: 7, opacity: 0.9 }).addTo(group);
-        L.polyline(points, { color: '#25765b', weight: 4, opacity: 1 }).addTo(group);
+        L.polyline(points, { color: 'var(--route-halo)', weight: 7, opacity: 0.9 }).addTo(group);
+        L.polyline(points, { color: 'var(--route)', weight: 4, opacity: 1 }).addTo(group);
       }
-      if (points.length) L.circleMarker(points[0], { radius: 4, color: '#fff', weight: 2, fillColor: '#25765b', fillOpacity: 1 }).addTo(group);
+      if (points.length) L.circleMarker(points[0], { radius: 4, color: 'var(--route-halo)', weight: 2, fillColor: 'var(--route)', fillOpacity: 1 }).addTo(group);
     });
   }, [sessions]);
   useEffect(() => {
@@ -101,7 +101,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
   useEffect(() => {
     if (!inRegion(currentLocation, region) || !mapRef.current) return;
     const map = mapRef.current;
-    const dot = L.circleMarker([currentLocation.lat, currentLocation.lng], { radius: 7, color: '#fff', weight: 3, fillColor: '#2a7bc6', fillOpacity: 1 }).addTo(map);
+    const dot = L.circleMarker([currentLocation.lat, currentLocation.lng], { radius: 7, color: 'var(--route-halo)', weight: 3, fillColor: 'var(--location)', fillOpacity: 1 }).addTo(map);
     if (focusedLocation.current !== currentLocation) {
       focusedLocation.current = currentLocation;
       map.setView([currentLocation.lat, currentLocation.lng], Math.max(map.getMinZoom(), 12), { animate: false });

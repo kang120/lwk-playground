@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
 import { getBackupData, restorePhotoBackup } from './db.js';
 import { createBackup, fetchBackupLocations, photoHash, readPhotoBackup } from './backup.js';
 
@@ -51,7 +52,8 @@ export default function BackupDialog({ onClose, onImported }) {
   };
   return <div className="setup-backdrop" onClick={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
     <section className="setup-dialog backup-dialog" role="dialog" aria-modal="true" aria-labelledby="backup-title" aria-busy={busy} ref={dialog} tabIndex={-1} onKeyDown={keys}>
-      <button className="setup-close" onClick={onClose} disabled={busy} aria-label="Close backup">×</button>
+      <button className="setup-close" onClick={onClose} disabled={busy} aria-label="Close backup"><Icon name="close"/></button>
+      <span className="dialog-symbol"><Icon name="archive" size={24}/></span>
       <h1 id="backup-title">Backup & transfer</h1>
       <div className="backup-section">
         <h2>Export your trip</h2>

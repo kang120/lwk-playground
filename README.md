@@ -116,3 +116,22 @@ Singapore's offline outline is extracted from Natural Earth's 1:10m countries
 ([source](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_0_countries.geojson),
 [public-domain terms](https://www.naturalearthdata.com/about/terms-of-use/)). It is
 a simplified outline; street map detail still needs internet.
+
+## Appearance
+
+The sun/moon button switches between light and dark appearance. Before an
+explicit choice, the app follows the device color scheme, including changes
+while open. A manual choice is remembered in local storage on that device.
+Blocked local storage does not prevent switching for the current session.
+The page applies its initial theme before React loads and updates browser
+chrome and native control colors as well as the app.
+
+Shared tokens cover the map frame, route overlays, offline outlines, photo pins,
+popups, dialogs and connection fields. Only the street tile pane receives a
+color filter in dark mode; original photo colors remain intact. No additional
+map provider, external font, or runtime dependency was introduced.
+
+Theme preference and first-paint behavior are tested. The checked text and
+control color pairs exceed 4.5:1 contrast in both themes. Browser preview access
+was unavailable, so the responsive layout and map palette still need visual QA
+on an actual device.
