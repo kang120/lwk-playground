@@ -76,11 +76,13 @@ path. Locations received after export need a later backup.
 
 The ZIP contains `locations.json`, `locations.geojson`, `iceland-backup.json`,
 and a `photos/` folder of originals. Keep the ZIP intact. On the second device,
-open the same map, sign in, select **Backup**, and choose **Import photos from
-ZIP**. Dates and coordinates are restored without GPS permission. Existing
-photos are retained and repeat imports skip duplicates. GPS continues to load
-from the backend; import does not replace backend locations or the sync cursor.
-Photos remain local to each device. No credentials are included in backups.
+open the same map, sign in, select **Backup**, and choose **Import locations & photos**. Dates and coordinates are restored without GPS permission. Existing data is
+retained: locations are merged, overlapping route points are deduplicated, and
+photo attachments are appended to matching pins. Repeating an import adds no
+duplicates. Imported historical routes and photos are stored on this device,
+while live OwnTracks GPS continues to sync from the backend. Imports do not
+write archive sequence values into the live sync cache. No credentials are
+included in backups.
 
 Each original is checked against its exported SHA-256 checksum before an atomic
 storage transaction. Invalid, damaged, conflicting or incomplete backups cannot
@@ -153,3 +155,16 @@ The build check verifies the real bundled MapLibre worker route and JavaScript
 MIME type. Browser preview was unavailable; WebGL rendering and touch gestures
 still need a real browser/device check. Simplified country outlines and existing
 route/photo overlays remain available when map detail cannot load.
+
+## Photo viewer actions
+
+Photo popups measure the actual map viewport, scale originals with object-fit:
+contain, and scroll inside the popup on short screens. Each viewer offers
+Download for the original file and Delete for the selected pin attachment.
+Deletion asks for confirmation, keeps other photos on that pin, removes empty
+pins, and retains shared originals still used by other pins. Deletion changes
+only this device.
+
+IndexedDB version 3 adds importedPoints without changing existing photo, pin,
+route or live tracking stores. Import commits all added data in one transaction;
+failed writes roll back together. Imported data is included in later exports.

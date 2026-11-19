@@ -7,18 +7,19 @@ import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_ATTRIBUTION, MAP_STYLES, basemapTheme, watchBasemapTheme } from './basemap.js';
+import { photoPopupLayout } from './photo-layout.js';
 import PhotoGallery from './PhotoGallery.jsx';
 import { groupPhotoPins } from './photo-pins.js';
 import { inRegion } from './regions.js';
 import { focusRegion, resizeRegion } from './map-view.js';
 setWorkerUrl(workerUrl);
 
-export default function TripMap({ region, viewRequest, sessions, memories, currentLocation, onError, mapRef }) {
+export default function TripMap({ region, viewRequest, sessions, memories, currentLocation, onError, onDeletePhoto, mapRef }) {
   const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null), coastLayer = useRef(null);
   const focusedLocation = useRef(null);
   const [gallery, setGallery] = useState(null);
-  const callbacks = useRef({ onError });
-  callbacks.current = { onError };
+  const callbacks = useRef({ onError, onDeletePhoto });
+  callbacks.current = { onError, onDeletePhoto };
   useEffect(() => {
     const map = L.map(container.current, { zoomControl: false, minZoom: 0, maxZoom: 19, zoomSnap: 0.25, maxBoundsViscosity: 1, bounceAtZoomLimits: false }).setView(region.center, region.zoom);
     mapRef.current = map;
@@ -67,7 +68,20 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
     window.addEventListener('online', online);
     routeLayer.current = L.layerGroup().addTo(map);
     photoLayer.current = L.layerGroup().addTo(map);
-    const resize = new ResizeObserver(() => map.invalidateSize());
+    const updatePopupLayout = () => {
+      const size = map.getSize(), layout = photoPopupLayout(size.x, size.y);
+      container.current.style.setProperty('--photo-popup-width', layout.width + 'px');
+      container.current.style.setProperty('--photo-popup-max-height', layout.maxHeight + 'px');
+      container.current.style.setProperty('--photo-frame-height', layout.frameHeight + 'px');
+      photoLayer.current.eachLayer(marker => {
+        const popup = marker.getPopup();
+        if (!popup) return;
+        popup.options.maxWidth = layout.width; popup.options.minWidth = Math.min(200, layout.width); popup.options.maxHeight = layout.maxHeight;
+        if (popup.isOpen()) popup.update();
+      });
+    };
+    const resize = new ResizeObserver(() => { map.invalidateSize(); updatePopupLayout(); });
+    updatePopupLayout();
     resize.observe(container.current);
     return () => { resize.disconnect(); stopTheme(); window.removeEventListener('offline', offline); window.removeEventListener('online', online); map.remove(); mapRef.current = null; };
   }, []);
@@ -123,7 +137,8 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
               : '<span class="photo-pin"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/></svg></span>' }),
         }).addTo(group);
         const content = document.createElement('div');
-        marker.bindPopup(content, { maxWidth: 360, minWidth: 210, className: 'photo-popup' });
+        const size = map.getSize(), layout = photoPopupLayout(size.x, size.y);
+        marker.bindPopup(content, { maxWidth: layout.width, minWidth: Math.min(200, layout.width), maxHeight: layout.maxHeight, className: 'photo-popup' });
         marker.on('popupopen', () => setGallery({ content, photos: pin.photos, onResize: () => marker.getPopup()?.update() }));
         marker.on('popupclose', () => setGallery(current => current?.content === content ? null : current));
       }
@@ -143,6 +158,6 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
     return () => map.removeLayer(dot);
   }, [currentLocation, region]);
   return <><div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path and photo pins`} />
-    {gallery && createPortal(<PhotoGallery photos={gallery.photos} onResize={gallery.onResize}/>, gallery.content)}
+    {gallery && createPortal(<PhotoGallery photos={gallery.photos} onResize={gallery.onResize} onDelete={entry => callbacks.current.onDeletePhoto(entry)}/>, gallery.content)}
   </>;
 }

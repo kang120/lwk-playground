@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
-import { getBackupData, restorePhotoBackup } from './db.js';
-import { createBackup, fetchBackupLocations, photoHash, readPhotoBackup } from './backup.js';
+import { getBackupData, restoreTripBackup } from './db.js';
+import { combineRecordedPoints } from './import-locations.js';
+import { createBackup, fetchBackupLocations, photoHash, readTripBackup } from './backup.js';
 
 export async function exportData(onProgress) {
   const data = await getBackupData();
   const trackerPoints = await fetchBackupLocations(onProgress);
-  return createBackup({ ...data, trackerPoints }, onProgress);
+  return createBackup({ ...data, trackerPoints: combineRecordedPoints(data.importedPoints, trackerPoints) }, onProgress);
 }
 export default function BackupDialog({ onClose, onImported }) {
   const dialog = useRef(null), input = useRef(null), download = useRef(null);
@@ -35,11 +36,11 @@ export default function BackupDialog({ onClose, onImported }) {
   const importBackup = file => {
     if (!file) return;
     run(async () => {
-      const data = await readPhotoBackup(file, setMessage);
-      setMessage('Saving photo pins to this device…');
-      const result = await restorePhotoBackup(data, photoHash);
-      onImported(result.addedMemories);
-      setMessage(`${result.addedPhotos} photos imported · ${result.skippedPhotos} already on this device. Photo pins are ready on your map.`);
+      const data = await readTripBackup(file, setMessage);
+      setMessage('Merging photos and locations on this device...');
+      const result = await restoreTripBackup(data, photoHash);
+      onImported(result);
+      setMessage(`${result.addedPhotos} photos and ${result.addedLocations} locations added. Existing data was kept; duplicates were skipped.`);
     });
   };
   const keys = event => {
@@ -63,11 +64,11 @@ export default function BackupDialog({ onClose, onImported }) {
         <p className="backup-help">On iPhone, save the ZIP to Files. Keep it intact to transfer photo pins.</p>
       </div>
       <div className="backup-section">
-        <h2>Import photos</h2>
-        <p>On your other device, open this map and choose the exported ZIP. Photos return to their original pins and dates. Existing photos stay saved; duplicates are skipped.</p>
-        <button className="button record-button" onClick={() => input.current.click()} disabled={busy}>Import photos from ZIP</button>
+        <h2>Import & merge</h2>
+        <p>Choose an exported ZIP to combine its locations and photos with this device. Existing data stays saved, matching records are skipped, and photos keep their pins and dates.</p>
+        <button className="button record-button" onClick={() => input.current.click()} disabled={busy}>Import locations & photos</button>
         <input className="hidden-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" ref={input} onChange={event => { importBackup(event.target.files[0]); event.target.value = ''; }}/>
-        <p className="backup-help">Imports save photos on this device. Your recorded path loads from the backend when you sign in.</p>
+        <p className="backup-help">Imported locations and photos are saved on this device. OwnTracks continues syncing its recorded path from the backend.</p>
       </div>
       {message && <p className={`backup-status ${error ? 'has-error' : ''}`} role={error ? 'alert' : 'status'}>{message}</p>}
       <button className="button record-button" onClick={onClose} disabled={busy}>Back to map</button>

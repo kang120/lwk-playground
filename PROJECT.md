@@ -9,7 +9,9 @@ One map with Iceland / Singapore navigation, iPhone tracker setup, Add photo, an
 - Last location sync is the backend receipt time, never the page refresh time.
 - Photo pins store and display original photos on the current device.
 - Backup exports backend locations and device-local original photos in one ZIP.
-- Import restores photo pins on another device, preserving dates and coordinates.
+- Import merges historical locations and photos on this device without replacing existing data.
+- Keep imported route points separate from live tracker cursors; exports combine both.
+- Photo viewers fit the map viewport and provide original download and local deletion.
 
 Keep the Site owner-private. Keep GPS coordinates and tracker secrets out of logs,
 client source, and public files. The main screen must remain a simple map.

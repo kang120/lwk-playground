@@ -4,11 +4,12 @@ import TripMap from './Map.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import LastLocationSync from './LastLocationSync.jsx';
+import { combineRecordedPoints } from './import-locations.js';
 import { latestReceivedAt } from './location-sync.js';
 import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
-import { getAll, savePhoto, saveTrackerPoints } from './db.js';
+import { deletePhotoFromPin, getAll, savePhoto, saveTrackerPoints } from './db.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
 
@@ -63,6 +64,7 @@ function App() {
   }, [region]);
   const selectRegion = id => { setRegionId(id); setViewRequest(previous => previous + 1); };
   const [legacySessions, setLegacySessions] = useState([]), [points, setPoints] = useState([]);
+  const [importedPoints, setImportedPoints] = useState([]);
   const [memories, setMemories] = useState([]), [currentLocation, setCurrentLocation] = useState(null);
   const [savingPhoto, setSavingPhoto] = useState(false), [ready, setReady] = useState(false);
   const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
@@ -71,7 +73,7 @@ function App() {
   const [lastLocationSync, setLastLocationSync] = useState(null), [syncTimeConfirmed, setSyncTimeConfirmed] = useState(false);
   const mapRef = useRef(null), fileInput = useRef(null);
   const pointCache = useRef(new Map()), cursor = useRef(0);
-  const sessions = useMemo(() => [...legacySessions, ...trackerSessions(points)], [legacySessions, points]);
+  const sessions = useMemo(() => [...legacySessions, ...trackerSessions(combineRecordedPoints(importedPoints, points))], [legacySessions, importedPoints, points]);
   const visibleMemories = useMemo(() => memories.filter(memory => inRegion(memory.location, region)), [memories, region]);
   const visibleSessions = useMemo(() => sessionsInRegion(sessions, region), [sessions, region]);
   const visiblePointTotal = visibleSessions.reduce((total, session) => total + session.points.length, 0);
@@ -101,9 +103,9 @@ function App() {
       } catch (error) { if (active && error.name !== 'AbortError') { setSyncTimeConfirmed(false); setSyncError(navigator.onLine ? error.message : 'Offline · showing your saved path'); } }
       finally { working = false; }
     };
-    Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints')]).then(([routes, photos, cached]) => {
+    Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints'), getAll('importedPoints')]).then(([routes, photos, cached, imported]) => {
       if (!active) return;
-      setLegacySessions(routes); setMemories(photos);
+      setLegacySessions(routes); setMemories(photos); setImportedPoints(imported);
       pointCache.current = new Map(cached.map(point => [point.id, point]));
       cursor.current = cached.reduce((maximum, point) => Math.max(maximum, point.sequence), 0);
       setPoints(cached); setLastLocationSync(latestReceivedAt(cached)); setReady(true); sync();
@@ -154,13 +156,18 @@ function App() {
       <span className="navigation-note">Routes & photo pins</span>
     </nav>
     <main className="map-area">
-      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onError={text => setMessage(previous => previous || { text, error:false })}/>
-      {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
+      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onDeletePhoto={async entry => {
+        setMemories(await deletePhotoFromPin(entry.memoryId, entry.photoId));
+        showMessage('Photo deleted from this pin on this device.');
+      }} onError={text => setMessage(previous => previous || { text, error:false })}/>
+      {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
-    {backup && <BackupDialog onClose={() => setBackup(false)} onImported={added => {
-      setMemories(previous => [...new Map([...previous, ...added].map(memory => [memory.id, memory])).values()]);
+    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : (points.length || importedPoints.length || legacySessions.length) ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
+    {backup && <BackupDialog onClose={() => setBackup(false)} onImported={result => {
+      setMemories(previous => [...new Map([...previous, ...result.addedMemories].map(memory => [memory.id, memory])).values()]);
+      setImportedPoints(previous => [...new Map([...previous, ...result.addedPoints].map(point => [point.id, point])).values()]);
+      setLegacySessions(previous => [...new Map([...previous, ...result.changedSessions].map(session => [session.id, session])).values()]);
     }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
   </div>;

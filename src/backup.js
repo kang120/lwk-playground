@@ -1,4 +1,5 @@
 import { Zip, ZipPassThrough, Unzip } from 'fflate';
+import { validateBackupLocations } from './import-locations.js';
 import { validLocation } from './model.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 
@@ -80,7 +81,7 @@ export async function createBackup({ memories, photos, sessions = [], trackerPoi
   if (blob.size > MAX_BACKUP) throw new Error('This backup exceeds the 2 GB download limit.');
   return { blob, name: `Iceland-backup-${exportedAt.slice(0, 19).replaceAll(':', '-')}.zip`, photos: originals.length, locations: trackerPoints.length + sessions.reduce((sum, session) => sum + session.points.length, 0) };
 }
-export async function readPhotoBackup(blob, onProgress = () => {}) {
+export async function readTripBackup(blob, onProgress = () => {}) {
   if (!blob?.size || blob.size > MAX_BACKUP || blob.size < 22) throw invalid();
   // Our backups have no ZIP comment. Require a complete end record before touching device storage.
   const footer = new DataView(await blob.slice(-22).arrayBuffer());
@@ -129,7 +130,9 @@ export async function readPhotoBackup(blob, onProgress = () => {}) {
   const memories = cleanMemories(manifest.memories, ids);
   const referenced = new Set(memories.flatMap(memory => memory.photoIds));
   if (photos.some(photo => !referenced.has(photo.id))) throw invalid();
-  return { memories, photos };
+  let locations;
+  try { locations = validateBackupLocations(JSON.parse(await files.get('locations.json').text())); } catch { throw new Error('The backup contains invalid locations. Nothing was imported.'); }
+  return { memories, photos, ...locations };
 }
 
 export async function fetchBackupLocations(onProgress = () => {}, fetchPage = fetchTrackerPage) {
