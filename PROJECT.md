@@ -5,6 +5,8 @@ One map with Iceland / Singapore navigation, iPhone tracker setup, Add photo, an
 - OwnTracks on iPhone records GPS in the background and posts it to our backend.
 - The map automatically loads the backend path and caches it for offline viewing.
 - Country buttons focus the map, restrict pan and zoom, and filter visible paths and pins.
+- OpenFreeMap vector styles use MapLibre; keep attribution visible and avoid color filters.
+- Last location sync is the backend receipt time, never the page refresh time.
 - Photo pins store and display original photos on the current device.
 - Backup exports backend locations and device-local original photos in one ZIP.
 - Import restores photo pins on another device, preserving dates and coordinates.

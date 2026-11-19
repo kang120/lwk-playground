@@ -48,8 +48,10 @@ GPS paths are separately cached in IndexedDB; original photos remain device-loca
 
 ## Map sources
 
-[OpenStreetMap contributors](https://www.openstreetmap.org/copyright), with
-normal on-demand street tile requests and no bulk/offline tile downloads.
+[OpenFreeMap](https://openfreemap.org/) vector maps, using OpenMapTiles and
+[OpenStreetMap data](https://www.openstreetmap.org/copyright). MapLibre GL JS
+renders Positron in light mode and Dark in dark mode through the official Leaflet
+adapter. Only normal on-demand map requests are made; no bulk tile downloads.
 The built-in island outline comes from
 [world.geo.json / Iceland](https://github.com/johan/world.geo.json/blob/master/countries/ISL.geo.json).
 
@@ -127,11 +129,27 @@ The page applies its initial theme before React loads and updates browser
 chrome and native control colors as well as the app.
 
 Shared tokens cover the map frame, route overlays, offline outlines, photo pins,
-popups, dialogs and connection fields. Only the street tile pane receives a
-color filter in dark mode; original photo colors remain intact. No additional
-map provider, external font, or runtime dependency was introduced.
+popups, dialogs and connection fields. The vector basemap switches between its
+dedicated light and dark styles without a color filter. Original photo colors
+remain intact. MapLibre's worker is bundled and served from the same private
+Site as the app; no CDN JavaScript or API key is required.
 
 Theme preference and first-paint behavior are tested. The checked text and
 control color pairs exceed 4.5:1 contrast in both themes. Browser preview access
 was unavailable, so the responsive layout and map palette still need visual QA
 on an actual device.
+
+## Last location sync
+
+The footer shows when the backend last received a new location, using the
+receivedAt timestamps already returned by route pagination. It is independent
+of the selected country, GPS observation time, and browser refresh time. Empty
+polls do not advance it and no additional database queries are needed. Device
+local time is shown, with the full date and timezone in the tooltip. Cached
+values show (last known) until a successful sync; unavailable and no-location
+states remain explicit.
+
+The build check verifies the real bundled MapLibre worker route and JavaScript
+MIME type. Browser preview was unavailable; WebGL rendering and touch gestures
+still need a real browser/device check. Simplified country outlines and existing
+route/photo overlays remain available when map detail cannot load.

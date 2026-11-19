@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import TripMap from './Map.jsx';
 import Icon from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import LastLocationSync from './LastLocationSync.jsx';
+import { latestReceivedAt } from './location-sync.js';
 import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
@@ -66,6 +68,7 @@ function App() {
   const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
   const [backup, setBackup] = useState(false);
   const [syncError, setSyncError] = useState(''), [synced, setSynced] = useState(false);
+  const [lastLocationSync, setLastLocationSync] = useState(null), [syncTimeConfirmed, setSyncTimeConfirmed] = useState(false);
   const mapRef = useRef(null), fileInput = useRef(null);
   const pointCache = useRef(new Map()), cursor = useRef(0);
   const sessions = useMemo(() => [...legacySessions, ...trackerSessions(points)], [legacySessions, points]);
@@ -87,13 +90,15 @@ function App() {
           // Commit each page locally before advancing its cursor so interrupted sync can safely retry.
           if (page.points.length) {
             await saveTrackerPoints(page.points);
+            const receivedAt = latestReceivedAt(page.points);
+            if (active) setLastLocationSync(previous => Math.max(previous || 0, receivedAt || 0) || null);
             page.points.forEach(point => pointCache.current.set(point.id, point));
             if (active) setPoints([...pointCache.current.values()]);
           }
           cursor.current = page.next;
         } while (page.hasMore && active);
-        if (active) { setSynced(true); setSyncError(''); }
-      } catch (error) { if (active && error.name !== 'AbortError') setSyncError(navigator.onLine ? error.message : 'Offline · showing your saved path'); }
+        if (active) { setSyncTimeConfirmed(true); setSynced(true); setSyncError(''); }
+      } catch (error) { if (active && error.name !== 'AbortError') { setSyncTimeConfirmed(false); setSyncError(navigator.onLine ? error.message : 'Offline · showing your saved path'); } }
       finally { working = false; }
     };
     Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints')]).then(([routes, photos, cached]) => {
@@ -101,7 +106,7 @@ function App() {
       setLegacySessions(routes); setMemories(photos);
       pointCache.current = new Map(cached.map(point => [point.id, point]));
       cursor.current = cached.reduce((maximum, point) => Math.max(maximum, point.sequence), 0);
-      setPoints(cached); setReady(true); sync();
+      setPoints(cached); setLastLocationSync(latestReceivedAt(cached)); setReady(true); sync();
     }).catch(error => { if (active) showMessage(error.message, true); });
     const visible = () => { if (!document.hidden) sync(); };
     document.addEventListener('visibilitychange', visible);
@@ -153,7 +158,7 @@ function App() {
       {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
+    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : points.length ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
     {backup && <BackupDialog onClose={() => setBackup(false)} onImported={added => {
       setMemories(previous => [...new Map([...previous, ...added].map(memory => [memory.id, memory])).values()]);
     }}/>}

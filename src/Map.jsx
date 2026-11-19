@@ -2,10 +2,16 @@
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_ATTRIBUTION, MAP_STYLES, basemapTheme, watchBasemapTheme } from './basemap.js';
 import PhotoGallery from './PhotoGallery.jsx';
 import { groupPhotoPins } from './photo-pins.js';
 import { inRegion } from './regions.js';
 import { focusRegion, resizeRegion } from './map-view.js';
+setWorkerUrl(workerUrl);
 
 export default function TripMap({ region, viewRequest, sessions, memories, currentLocation, onError, mapRef }) {
   const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null), coastLayer = useRef(null);
@@ -20,22 +26,50 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
     coastLayer.current = L.layerGroup().addTo(map);
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, noWrap: true,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors',
-    }).addTo(map);
-    let tileWarningShown = false;
-    tiles.on('tileerror', () => {
-      if (!tileWarningShown) {
-        tileWarningShown = true;
-        callbacks.current.onError('Street details need internet. Your saved path and photo pins still work.');
+    let basemap, glMap, stopTheme = () => {}, warned = false;
+    const warn = () => {
+      if (!warned) {
+        warned = true;
+        callbacks.current.onError('Detailed maps are unavailable. Your saved path and photo pins are still available.');
       }
-    });
+    };
+    const offline = () => { if (basemap) basemap.getContainer().style.visibility = 'hidden'; };
+    const online = () => {
+      if (glMap && basemap) {
+        basemap.getContainer().style.visibility = '';
+        glMap.setStyle(MAP_STYLES[basemapTheme(document.documentElement)], { diff: false });
+      }
+    };
+    try {
+      basemap = maplibreGL({
+        style: MAP_STYLES[basemapTheme(document.documentElement)],
+        attributionControl: { customAttribution: MAP_ATTRIBUTION },
+        renderWorldCopies: false,
+      });
+      basemap.addTo(map);
+      glMap = basemap.getMaplibreMap();
+      glMap.on('error', () => { if (!glMap.isStyleLoaded()) offline(); warn(); });
+      glMap.on('load', () => { if (navigator.onLine) basemap.getContainer().style.visibility = ''; });
+      glMap.on('idle', () => { if (navigator.onLine && glMap.isStyleLoaded()) basemap.getContainer().style.visibility = ''; });
+      stopTheme = watchBasemapTheme(glMap, document.documentElement);
+      if (!navigator.onLine) offline();
+    } catch {
+      // Country outlines, routes and photo pins work even when WebGL is unavailable.
+      if (basemap) {
+        // A failed GPU constructor leaves the adapter without a GL map to dispose.
+        if (!basemap.getMaplibreMap()) basemap.onRemove = () => basemap.getContainer()?.remove();
+        if (map.hasLayer(basemap)) map.removeLayer(basemap);
+        basemap = null; glMap = null;
+      }
+      warn();
+    }
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', online);
     routeLayer.current = L.layerGroup().addTo(map);
     photoLayer.current = L.layerGroup().addTo(map);
     const resize = new ResizeObserver(() => map.invalidateSize());
     resize.observe(container.current);
-    return () => { resize.disconnect(); map.remove(); mapRef.current = null; };
+    return () => { resize.disconnect(); stopTheme(); window.removeEventListener('offline', offline); window.removeEventListener('online', online); map.remove(); mapRef.current = null; };
   }, []);
   useEffect(() => {
     const map = mapRef.current;
