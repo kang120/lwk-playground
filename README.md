@@ -158,12 +158,28 @@ route/photo overlays remain available when map detail cannot load.
 
 ## Photo viewer actions
 
-Photo popups measure the actual map viewport, scale originals with object-fit:
-contain, and scroll inside the popup on short screens. Each viewer offers
+Clicking a pin opens a fixed screen-level viewer, outside the map DOM. It never
+opens a Leaflet popup or pans the map; marker focus also has automatic panning
+disabled. Originals use object-fit: contain and controls scroll inside the viewer
+on short screens. Close or Escape returns to the same map view. Each viewer offers
 Download for the original file and Delete for the selected pin attachment.
 Deletion asks for confirmation, keeps other photos on that pin, removes empty
 pins, and retains shared originals still used by other pins. Deletion changes
 only this device.
+
+After adding or taking a photo with the iPhone picker, the app saves the original
+and its pin locally, then opens this viewer automatically. On iPhone, **Save to
+Photos** opens the native share sheet; choose **Save Image** to keep a Photos
+library copy. iOS requires this confirmation: a website cannot silently write to
+Photos, including when installed on the Home Screen. A resolved share operation
+does not prove that Photos was the selected destination, so the app never claims
+that the library copy was saved. Cancelling does not remove the map copy.
+
+Files are prepared before the button tap, then passed directly to Web Share
+without re-encoding, URLs, or location text. Other supported devices show Share;
+Download remains available. If file sharing is unavailable on iPhone, touch and
+hold the displayed image to use the browser's image save action. Device testing
+is still required for the native camera and share sheet.
 
 IndexedDB version 3 adds importedPoints without changing existing photo, pin,
 route or live tracking stores. Import commits all added data in one transaction;

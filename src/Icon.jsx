@@ -1,6 +1,7 @@
 import React from 'react';
 export default function Icon({ name, size = 19 }) {
   const paths = {
+    share: <><path d="M12 15V3m-4 4 4-4 4 4M5 11v10h14V11"/></>,
     download: <><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></>,
     trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,
     clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,

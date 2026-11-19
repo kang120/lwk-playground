@@ -123,10 +123,6 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .photo-pin { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 3px solid var(--surface); border-radius: 11px; background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 10px #00000033; }
 .photo-pin::after { content: ''; position: absolute; bottom: -8px; left: 10px; z-index: -1; width: 10px; height: 10px; transform: rotate(45deg); background: var(--accent); border-right: 3px solid var(--surface); border-bottom: 3px solid var(--surface); }
 .photo-pin-count { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.photo-popup .leaflet-popup-content-wrapper { padding: 5px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-popover); }
-.photo-popup .leaflet-popup-tip { background: var(--surface-raised); }
-.photo-popup .leaflet-popup-content { width: var(--photo-popup-width, 250px) !important; max-width: var(--photo-popup-width, 250px); min-width: 0; max-height: var(--photo-popup-max-height, 320px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; margin: 10px; }
-.photo-popup .leaflet-popup-close-button { top: 10px !important; right: 10px !important; z-index: 2; width: 30px !important; height: 30px !important; border-radius: 8px; background: var(--surface-raised) !important; color: var(--text-secondary) !important; line-height: 30px !important; }
 .photo-gallery { outline: none; }
 .photo-gallery:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 8px; }
 .photo-gallery-frame { display: grid; place-items: center; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: var(--photo-frame-height, 180px); min-height: 40px; overflow: hidden; border-radius: 9px; background: var(--surface-soft); }
@@ -250,8 +246,27 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .location-sync time { font-variant-numeric: tabular-nums; }
 @media(max-width: 760px) { .location-sync { order: 3; flex-basis: 100%; } }
 
-.photo-gallery-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.photo-gallery-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.photo-gallery-actions .share-photo { grid-column: 1 / -1; color: var(--accent-text); background: var(--accent-soft); border-color: var(--border-strong); }
 .photo-gallery-actions a, .photo-gallery-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-soft); color: var(--text-secondary); text-decoration: none; font-size: 14px; }
 .photo-gallery-actions .delete-photo { color: var(--error); background: var(--error-soft); border-color: var(--error-border); }
 .photo-gallery .photo-action-error { color: var(--error); font-size: 14px; text-align: left; }
-.photo-popup .leaflet-popup-scrolled { border-color: var(--border); }
+.photo-gallery .photo-save-help { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
+.photo-gallery-frame img { -webkit-touch-callout: default; }
+
+/* A viewport-level viewer cannot be clipped or repositioned by the map. */
+.photo-viewer-backdrop { position: fixed; inset: 0; z-index: 4000; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: #050d1cbd; backdrop-filter: blur(5px); overscroll-behavior: contain; }
+.photo-viewer { width: min(920px, 100%); height: min(820px, calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); max-height: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-popover); overflow: hidden; outline: none; }
+.photo-viewer-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 14px; }
+.photo-viewer-header h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.3px; }
+.photo-viewer-close { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-soft); color: var(--text-secondary); }
+.photo-viewer-close:hover { background: var(--surface-hover); color: var(--text); }
+.photo-viewer .photo-gallery { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; }
+.photo-viewer .photo-gallery-frame { flex: 1 1 0%; height: 0; min-height: 40px; border-radius: 10px; }
+.photo-viewer .photo-gallery-frame img { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.photo-viewer .photo-gallery-controls, .photo-viewer .photo-gallery-actions, .photo-viewer .photo-gallery p { flex: 0 0 auto; }
+@media(max-width: 520px) {
+  .photo-viewer-backdrop { padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+  .photo-viewer { height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 14px; border-radius: 14px; }
+  .photo-viewer-header { padding-bottom: 10px; }
+}

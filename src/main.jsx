@@ -9,6 +9,8 @@ import { latestReceivedAt } from './location-sync.js';
 import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
+import PhotoViewer from './PhotoViewer.jsx';
+import { photosStillOnPins } from './photo-viewer.js';
 import { deletePhotoFromPin, getAll, savePhoto, saveTrackerPoints } from './db.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
@@ -69,9 +71,12 @@ function App() {
   const [savingPhoto, setSavingPhoto] = useState(false), [ready, setReady] = useState(false);
   const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
   const [backup, setBackup] = useState(false);
+  const [gallery, setGallery] = useState(null);
+  const selectedPhotos = useMemo(() => gallery ? photosStillOnPins(gallery.photos, memories) : [], [gallery, memories]);
+  useEffect(() => { if (gallery && !selectedPhotos.length) setGallery(null); }, [gallery, selectedPhotos]);
   const [syncError, setSyncError] = useState(''), [synced, setSynced] = useState(false);
   const [lastLocationSync, setLastLocationSync] = useState(null), [syncTimeConfirmed, setSyncTimeConfirmed] = useState(false);
-  const mapRef = useRef(null), fileInput = useRef(null);
+  const mapRef = useRef(null), fileInput = useRef(null), photoButton = useRef(null);
   const pointCache = useRef(new Map()), cursor = useRef(0);
   const sessions = useMemo(() => [...legacySessions, ...trackerSessions(combineRecordedPoints(importedPoints, points))], [legacySessions, importedPoints, points]);
   const visibleMemories = useMemo(() => memories.filter(memory => inRegion(memory.location, region)), [memories, region]);
@@ -134,6 +139,7 @@ function App() {
       const photoRegion = regionForLocation(location);
       if (photoRegion) setRegionId(photoRegion.id);
       showMessage(photoRegion ? 'Photo saved on this device. Click its pin to see it.' : 'Photo saved on this device, outside the Iceland and Singapore map areas.');
+      setGallery({ photos: [{ photoId: photo.id, memoryId: memory.id, date: memory.date }], opener: photoButton.current, justAdded: true });
     } catch (error) { showMessage(error.message, true); }
     finally { setSavingPhoto(false); }
   };
@@ -146,7 +152,7 @@ function App() {
       <div className="actions">
         <button className="button record-button backup-button" aria-label="Backup and transfer" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}><Icon name="archive" size={18}/><span>Backup</span></button>
         <button className="button record-button" aria-label="Connect iPhone tracker" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
-        <button className="button photo-button" aria-label={savingPhoto ? 'Saving photo' : 'Add photo'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photo'}</span></button>
+        <button className="button photo-button" ref={photoButton} aria-label={savingPhoto ? 'Saving photo' : 'Add photo'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photo'}</span></button>
         <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
       </div>
     </header>
@@ -156,10 +162,7 @@ function App() {
       <span className="navigation-note">Routes & photo pins</span>
     </nav>
     <main className="map-area">
-      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onDeletePhoto={async entry => {
-        setMemories(await deletePhotoFromPin(entry.memoryId, entry.photoId));
-        showMessage('Photo deleted from this pin on this device.');
-      }} onError={text => setMessage(previous => previous || { text, error:false })}/>
+      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onOpenPhotos={setGallery} onError={text => setMessage(previous => previous || { text, error:false })}/>
       {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
@@ -170,6 +173,10 @@ function App() {
       setLegacySessions(previous => [...new Map([...previous, ...result.changedSessions].map(session => [session.id, session])).values()]);
     }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
+    {gallery && selectedPhotos.length > 0 && <PhotoViewer photos={selectedPhotos} opener={gallery.opener} justAdded={gallery.justAdded} onClose={() => setGallery(null)} onDelete={async entry => {
+      setMemories(await deletePhotoFromPin(entry.memoryId, entry.photoId));
+      showMessage('Photo deleted from this pin on this device.');
+    }}/>}
   </div>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

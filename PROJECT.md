@@ -11,7 +11,10 @@ One map with Iceland / Singapore navigation, iPhone tracker setup, Add photo, an
 - Backup exports backend locations and device-local original photos in one ZIP.
 - Import merges historical locations and photos on this device without replacing existing data.
 - Keep imported route points separate from live tracker cursors; exports combine both.
-- Photo viewers fit the map viewport and provide original download and local deletion.
+- Photo viewers use the screen outside the map and never trigger map auto-panning.
+- After adding a photo, open its viewer automatically. Save to Photos on iPhone
+  uses the share sheet and requires Save Image confirmation; never claim silent
+  Photos library saving. Preserve original bytes, download and local deletion.
 
 Keep the Site owner-private. Keep GPS coordinates and tracker secrets out of logs,
 client source, and public files. The main screen must remain a simple map.
