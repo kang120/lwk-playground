@@ -9,6 +9,9 @@ One map with Iceland / Singapore / All locations navigation, iPhone tracker setu
   Keep background syncing from repeatedly resetting the map camera.
 - OpenFreeMap vector styles use MapLibre; keep attribution visible and avoid color filters.
 - Last location sync is the backend receipt time, never the page refresh time.
+- Today's plan opens one simple daily itinerary from the workbook's original
+  Planning worksheet, using Iceland dates. Keep Previous/Next, day selection,
+  notes and existing map links; preserve KIV items and avoid inventing activities.
 - Add photos supports multiple library files at once, saved atomically on one
   current-location pin. Photo pins display originals on the current device.
 - Backup exports backend locations and device-local original photos in one ZIP.

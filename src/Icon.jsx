@@ -1,6 +1,8 @@
 import React from 'react';
 export default function Icon({ name, size = 19 }) {
   const paths = {
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/></>,
+    chevron: <path d="m7 10 5 5 5-5"/>,
     share: <><path d="M12 15V3m-4 4 4-4 4 4M5 11v10h14V11"/></>,
     download: <><path d="M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5"/></>,
     trash: <><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,

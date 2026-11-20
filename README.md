@@ -110,7 +110,29 @@ it and use Previous / Next to browse every original with its saved date. Zooming
 in separates nearby places while photos at identical coordinates stay together.
 This changes display only; photo IDs, coordinates and backups remain unchanged.
 
-## Map views
+## Daily itinerary
+
+Tap **Today's plan** on the map to open the initial itinerary. It starts on the
+current Iceland date (Atlantic/Reykjavik), with Previous, Next, a day picker and
+Today for returning to the current plan. Before or after the itinerary it opens
+the nearest planned day without labelling it Today.
+
+The source is **Iceland Itinerary.xlsx**, **Planning!A10:O110**: twelve dated plans
+from 20 November through 1 December 2026, within the workbook's 19 November to
+2 December trip. The extracted data preserves the original stop order, times,
+Chinese/English place names, KIV/optional notes, stay references and map/tour
+links. It does not combine the Budget, Hotel or detailed Day tabs into this plan.
+The original workbook remains local; only these plan fields are bundled.
+Missing activities or times are not invented. This is the initial plan, not live
+opening-hour or booking confirmation data.
+
+The plan is bundled with the app shell for offline reference after a successful
+load. Map/search and booking links open externally and may need internet. They
+do not add planned points to OwnTracks history or change the map camera. Notes
+expand only when needed, and each new day starts at the top of its stop list.
+Browser preview remains unverified in this environment.
+
+## Country and full-map navigation
 
 Use Iceland or Singapore above the map to switch destinations; press the selected
 country again to return to its overview. The app remembers the selection on this
