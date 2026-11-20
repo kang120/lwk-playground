@@ -183,6 +183,13 @@ Deletion asks for confirmation, keeps other photos on that pin, removes empty
 pins, and retains shared originals still used by other pins. Deletion changes
 only this device.
 
+**Add photos** allows multiple library images in one selection. All selected
+originals are attached to one pin using one current GPS fix and saved in a single
+transaction. Any invalid file, location failure or failed write leaves the entire
+selection unsaved; existing data stays intact. The 40 MB limit applies per photo.
+The viewer opens with Previous/Next controls for the group. Camera capture can
+still provide a single photo through the same picker.
+
 After adding or taking a photo with the iPhone picker, the app saves the original
 and its pin locally, then opens this viewer automatically. On iPhone, **Save to
 Photos** opens the native share sheet; choose **Save Image** to keep a Photos

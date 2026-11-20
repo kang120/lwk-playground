@@ -46,10 +46,11 @@ async function write(names, action) {
   });
 }
 export const saveSession = session => write(['sessions'], store => store('sessions').put(session));
-export const savePhoto = (memory, photo) => write(['memories', 'photos'], store => {
-  store('photos').put(photo);
+export const savePhotos = (memory, photos) => write(['memories', 'photos'], store => {
+  photos.forEach(photo => store('photos').put(photo));
   store('memories').put(memory);
 });
+export const savePhoto = (memory, photo) => savePhotos(memory, [photo]);
 
 export const saveTrackerPoints = points => write(['trackerPoints'], store => { points.forEach(point => store('trackerPoints').put(point)); });
 

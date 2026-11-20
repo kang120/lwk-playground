@@ -29,7 +29,7 @@ export default function PhotoViewer({ photos, opener, justAdded = false, onClose
   return createPortal(<div className="photo-viewer-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="photo-viewer" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={title} onKeyDown={keys}>
       <header className="photo-viewer-header">
-        <h2 id={title}>{justAdded ? 'Photo saved to map' : 'Saved photos'}</h2>
+        <h2 id={title}>{justAdded ? photos.length === 1 ? 'Photo saved to map' : 'Photos saved to map' : 'Saved photos'}</h2>
         <button type="button" className="photo-viewer-close" onClick={onClose} aria-label="Close photos"><Icon name="close" size={20}/></button>
       </header>
       <PhotoGallery photos={photos} justAdded={justAdded} onDelete={onDelete}/>

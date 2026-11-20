@@ -11,7 +11,8 @@ import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
 import PhotoViewer from './PhotoViewer.jsx';
 import { photosStillOnPins } from './photo-viewer.js';
-import { deletePhotoFromPin, getAll, savePhoto, saveTrackerPoints } from './db.js';
+import { deletePhotoFromPin, getAll, saveTrackerPoints } from './db.js';
+import { savePhotoSelection } from './photo-upload.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
 
@@ -121,25 +122,23 @@ function App() {
     const timer = setInterval(sync, 15000);
     return () => { active = false; controller.abort(); clearInterval(timer); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', sync); };
   }, []);
-  const attachPhoto = async file => {
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) return showMessage('Choose a JPEG, PNG, WebP, GIF, or AVIF photo.', true);
-    if (file.size > 40 * 1024 * 1024) return showMessage('Please choose a photo smaller than 40 MB.', true);
+  const attachPhotos = async files => {
+    if (!files.length || savingPhoto) return;
     if (!navigator.geolocation) return showMessage('This browser does not support geolocation.', true);
     setSavingPhoto(true); showMessage('Getting your location…');
     try {
-      const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
-        error => reject(new Error(error.code === 1 ? 'Allow location access to attach this photo.' : 'Could not get your location. Please try again.')),
-        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
-      const location = { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
-      const photo = { id: crypto.randomUUID(), blob: file, name: file.name, type: file.type };
-      const memory = { id: crypto.randomUUID(), date: new Date().toISOString(), location, photoIds: [photo.id] };
-      await savePhoto(memory, photo);
+      const { memory, photos } = await savePhotoSelection(files, async () => {
+        const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
+          error => reject(new Error(error.code === 1 ? 'Allow location access to attach these photos.' : 'Could not get your location. Please try again.')),
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
+        return { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
+      });
+      const location = memory.location;
       setMemories(previous => [...previous, memory]); setCurrentLocation(location);
       const photoRegion = regionForLocation(location);
       setRegionId(previous => previous === 'all' || !photoRegion ? 'all' : photoRegion.id);
-      showMessage('Photo saved on this device.');
-      setGallery({ photos: [{ photoId: photo.id, memoryId: memory.id, date: memory.date }], opener: photoButton.current, justAdded: true });
+      showMessage(photos.length === 1 ? 'Photo saved on this device.' : `${photos.length} photos saved on this device.`);
+      setGallery({ photos: photos.map(photo => ({ photoId: photo.id, memoryId: memory.id, date: memory.date })), opener: photoButton.current, justAdded: true });
     } catch (error) { showMessage(error.message, true); }
     finally { setSavingPhoto(false); }
   };
@@ -152,8 +151,8 @@ function App() {
       <div className="actions">
         <button className="button record-button backup-button" aria-label="Backup and transfer" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}><Icon name="archive" size={18}/><span>Backup</span></button>
         <button className="button record-button" aria-label="Connect iPhone tracker" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
-        <button className="button photo-button" ref={photoButton} aria-label={savingPhoto ? 'Saving photo' : 'Add photo'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photo'}</span></button>
-        <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
+        <button className="button photo-button" ref={photoButton} aria-label={savingPhoto ? 'Saving photos' : 'Add photos'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photos'}</span></button>
+        <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files || []); event.target.value=''; attachPhotos(files); }}/>
       </div>
     </header>
     <nav className="country-navigation" aria-label="Choose map view">

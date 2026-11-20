@@ -9,7 +9,8 @@ One map with Iceland / Singapore / All locations navigation, iPhone tracker setu
   Keep background syncing from repeatedly resetting the map camera.
 - OpenFreeMap vector styles use MapLibre; keep attribution visible and avoid color filters.
 - Last location sync is the backend receipt time, never the page refresh time.
-- Photo pins store and display original photos on the current device.
+- Add photos supports multiple library files at once, saved atomically on one
+  current-location pin. Photo pins display originals on the current device.
 - Backup exports backend locations and device-local original photos in one ZIP.
 - Import merges historical locations and photos on this device without replacing existing data.
 - Keep imported route points separate from live tracker cursors; exports combine both.
