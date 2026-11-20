@@ -1,10 +1,12 @@
 ﻿# Iceland Map
 
-One map with Iceland / Singapore navigation, iPhone tracker setup, Add photo, and Backup.
+One map with Iceland / Singapore / All locations navigation, iPhone tracker setup, Add photo, and Backup.
 
 - OwnTracks on iPhone records GPS in the background and posts it to our backend.
 - The map automatically loads the backend path and caches it for offline viewing.
 - Country buttons focus the map, restrict pan and zoom, and filter visible paths and pins.
+- All locations removes country limits and fits every route and photo pin worldwide.
+  Keep background syncing from repeatedly resetting the map camera.
 - OpenFreeMap vector styles use MapLibre; keep attribution visible and avoid color filters.
 - Last location sync is the backend receipt time, never the page refresh time.
 - Photo pins store and display original photos on the current device.

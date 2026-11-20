@@ -19,3 +19,26 @@ export function resizeRegion(map, bounds) {
   map.setMinZoom(minimum);
   if (atOverview) map.setView(bounds.getCenter(), minimum, { animate: false });
 }
+
+// Scan without spreading large GPS arrays; include photos without recorded route points.
+export function fullPathBounds(sessions, memories) {
+  let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+  const include = point => {
+    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)
+      || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180) return;
+    south = Math.min(south, point.lat); north = Math.max(north, point.lat);
+    west = Math.min(west, point.lng); east = Math.max(east, point.lng);
+  };
+  for (const session of sessions) for (const point of session.points || []) include(point);
+  for (const memory of memories) include(memory.location);
+  return south === Infinity ? null : [[south, west], [north, east]];
+}
+
+export function focusAllLocations(map, bounds) {
+  map.stop();
+  map.closePopup();
+  map.setMaxBounds(null);
+  map.setMinZoom(0);
+  if (bounds) map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13, animate: false });
+  else map.fitWorld({ padding: [24, 24], animate: false });
+}

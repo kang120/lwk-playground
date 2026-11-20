@@ -6,7 +6,7 @@ import ThemeToggle from './ThemeToggle.jsx';
 import LastLocationSync from './LastLocationSync.jsx';
 import { combineRecordedPoints } from './import-locations.js';
 import { latestReceivedAt } from './location-sync.js';
-import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
+import { MAP_VIEWS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
 import PhotoViewer from './PhotoViewer.jsx';
@@ -137,8 +137,8 @@ function App() {
       await savePhoto(memory, photo);
       setMemories(previous => [...previous, memory]); setCurrentLocation(location);
       const photoRegion = regionForLocation(location);
-      if (photoRegion) setRegionId(photoRegion.id);
-      showMessage(photoRegion ? 'Photo saved on this device. Click its pin to see it.' : 'Photo saved on this device, outside the Iceland and Singapore map areas.');
+      setRegionId(previous => previous === 'all' || !photoRegion ? 'all' : photoRegion.id);
+      showMessage('Photo saved on this device.');
       setGallery({ photos: [{ photoId: photo.id, memoryId: memory.id, date: memory.date }], opener: photoButton.current, justAdded: true });
     } catch (error) { showMessage(error.message, true); }
     finally { setSavingPhoto(false); }
@@ -156,21 +156,22 @@ function App() {
         <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" ref={fileInput} onChange={event => { attachPhoto(event.target.files[0]); event.target.value=''; }}/>
       </div>
     </header>
-    <nav className="country-navigation" aria-label="Choose country">
-      <span className="navigation-label"><Icon name="map" size={18}/>Destinations</span>
-      <div className="country-tabs">{REGIONS.map(country => <button type="button" key={country.id} aria-pressed={country.id === region.id} onClick={() => selectRegion(country.id)}>{country.name}</button>)}</div>
+    <nav className="country-navigation" aria-label="Choose map view">
+      <span className="navigation-label"><Icon name="map" size={18}/>Map view</span>
+      <div className="country-tabs">{MAP_VIEWS.map(view => <button type="button" key={view.id} aria-pressed={view.id === region.id} onClick={() => selectRegion(view.id)}>{view.name}</button>)}</div>
       <span className="navigation-note">Routes & photo pins</span>
     </nav>
     <main className="map-area">
-      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} currentLocation={currentLocation} mapRef={mapRef} onOpenPhotos={setGallery} onError={text => setMessage(previous => previous || { text, error:false })}/>
+      <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} dataReady={ready && (synced || !!syncError)} currentLocation={currentLocation} mapRef={mapRef} onOpenPhotos={setGallery} onError={text => setMessage(previous => previous || { text, error:false })}/>
       {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : (points.length || importedPoints.length || legacySessions.length) ? `${visiblePointTotal} locations in ${region.name}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos in {region.name}</span></footer>
+    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : (points.length || importedPoints.length || legacySessions.length) ? `${visiblePointTotal} locations${region.id === 'all' ? ' worldwide' : ` in ${region.name}`}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos{region.id === 'all' ? ' worldwide' : ` in ${region.name}`}</span></footer>
     {backup && <BackupDialog onClose={() => setBackup(false)} onImported={result => {
       setMemories(previous => [...new Map([...previous, ...result.addedMemories].map(memory => [memory.id, memory])).values()]);
       setImportedPoints(previous => [...new Map([...previous, ...result.addedPoints].map(point => [point.id, point])).values()]);
       setLegacySessions(previous => [...new Map([...previous, ...result.changedSessions].map(session => [session.id, session])).values()]);
+      if (region.id === 'all') setViewRequest(previous => previous + 1);
     }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
     {gallery && selectedPhotos.length > 0 && <PhotoViewer photos={selectedPhotos} opener={gallery.opener} justAdded={gallery.justAdded} onClose={() => setGallery(null)} onDelete={async entry => {

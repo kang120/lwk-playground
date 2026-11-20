@@ -103,17 +103,26 @@ it and use Previous / Next to browse every original with its saved date. Zooming
 in separates nearby places while photos at identical coordinates stay together.
 This changes display only; photo IDs, coordinates and backups remain unchanged.
 
-## Country navigation
+## Map views
 
 Use Iceland or Singapore above the map to switch destinations; press the selected
 country again to return to its overview. The app remembers the selection on this
-device. Pan and zoom limits keep the map around the selected country. Routes,
+device, including the All locations view. Pan and zoom limits keep the map around the selected country. Routes,
 photo pins and counts show that map area; excluded route points break the line
 rather than connecting separate visits. Areas use bounding boxes including the
 coast and nearby islands, not exact political-border checks.
 
-New geotagged photos switch to the matching country view. Imported photos stay
-available under their respective country buttons. Recording and backup still
+**All locations** displays every route segment and photo pin worldwide. Selecting
+it clears the country pan/zoom limits and fits the complete route and photo extent
+with padding; selecting it again returns to that overview. With no data, it shows
+the world. A single saved place is capped at zoom 13. Initial loading and imports
+refit this overview; normal background GPS updates keep the user's chosen view.
+Existing session gaps and invalid-coordinate breaks are preserved.
+
+New geotagged photos keep All locations selected when using that view. From a
+country view, they switch to the matching country, or to All locations if outside
+both areas. Imported photos are available under All locations and their
+respective country buttons. Recording and backup still
 include all locations and photos, independently of the selected view.
 
 Singapore's offline outline is extracted from Natural Earth's 1:10m countries

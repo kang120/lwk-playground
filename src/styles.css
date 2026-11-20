@@ -194,7 +194,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
   .country-navigation { justify-content: center; min-height: 70px; padding: 10px 16px; }
   .navigation-label { display: none; }
   .country-tabs { width: 100%; padding: 3px; border-radius: 11px; }
-  .country-tabs button { flex: 1; min-width: 0; min-height: 42px; }
+  .country-tabs button { flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; }
   .map-area { margin: 0 10px; border-radius: 13px; }
   .map-hint { top: 14px; max-width: calc(100% - 28px); padding: 11px 13px; }
   .message { bottom: 20px; left: 12px; transform: none; width: calc(100% - 82px); max-width: none; gap: 8px; padding: 10px 8px 10px 13px; }

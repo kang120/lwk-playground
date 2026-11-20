@@ -9,12 +9,15 @@ import { MAP_ATTRIBUTION, MAP_STYLES, basemapTheme, watchBasemapTheme } from './
 import { bindPhotoViewer, PHOTO_MARKER_OPTIONS } from './photo-viewer.js';
 import { groupPhotoPins } from './photo-pins.js';
 import { inRegion } from './regions.js';
-import { focusRegion, resizeRegion } from './map-view.js';
+import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from './map-view.js';
 setWorkerUrl(workerUrl);
 
-export default function TripMap({ region, viewRequest, sessions, memories, currentLocation, onError, onOpenPhotos, mapRef }) {
+export default function TripMap({ region, viewRequest, sessions, memories, dataReady, currentLocation, onError, onOpenPhotos, mapRef }) {
   const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null), coastLayer = useRef(null);
   const focusedLocation = useRef(null);
+  const latestData = useRef({ sessions, memories });
+  latestData.current = { sessions, memories };
+  const overviewReady = region.id === 'all' && dataReady;
   const callbacks = useRef({ onError, onOpenPhotos });
   callbacks.current = { onError, onOpenPhotos };
   useEffect(() => {
@@ -72,16 +75,23 @@ export default function TripMap({ region, viewRequest, sessions, memories, curre
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    if (region.id === 'all') {
+      const extent = fullPathBounds(latestData.current.sessions, latestData.current.memories);
+      focusAllLocations(map, extent ? L.latLngBounds(extent) : null);
+      return;
+    }
     const bounds = L.latLngBounds(region.bounds);
     focusRegion(map, bounds);
     const resized = () => resizeRegion(map, bounds);
     map.on('resize', resized);
     return () => { map.off('resize', resized); };
-  }, [region, viewRequest]);
+    // Refit on selection or the first completed load, not on each background GPS update.
+  }, [region, viewRequest, overviewReady]);
   useEffect(() => {
     const coast = coastLayer.current;
-    const controller = new AbortController();
     coast.clearLayers();
+    if (!region.outline) return;
+    const controller = new AbortController();
     fetch(region.outline, { signal: controller.signal }).then(response => {
       if (!response.ok) throw new Error('Map outline unavailable.');
       return response.json();

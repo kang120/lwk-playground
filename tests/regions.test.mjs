@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from '../src/regions.js';
-import { focusRegion, resizeRegion } from '../src/map-view.js';
+import { ALL_LOCATIONS, MAP_VIEWS, REGIONS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from '../src/regions.js';
+import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from '../src/map-view.js';
 const iceland = regionById('iceland'), singapore = regionById('singapore');
 const reykjavik = { lat: 64.1466, lng: -21.9426 }, marinaBay = { lat: 1.283, lng: 103.86 };
 
@@ -26,10 +26,33 @@ test('filtering country routes splits at excluded points and preserves originals
 
 test('country preference survives reload, with safe fallback when storage is blocked or outdated', () => {
   assert.equal(initialRegion({ getItem: () => 'singapore' }), 'singapore');
+  assert.equal(initialRegion({ getItem: () => 'all' }), 'all');
   assert.equal(initialRegion({ getItem: () => null }), 'iceland');
   assert.equal(initialRegion({ getItem: () => 'removed-country' }), 'iceland');
   assert.equal(initialRegion({ getItem: () => { throw new Error('Blocked'); } }), 'iceland');
   assert.deepEqual(REGIONS.map(region => region.name), ['Iceland', 'Singapore']);
+  assert.deepEqual(MAP_VIEWS.map(region => region.name), ['Iceland', 'Singapore', 'All locations']);
+});
+
+test('all locations retains the full route outside both country areas without joining gaps', () => {
+  const london = { lat: 51.5, lng: -0.1 }, sydney = { lat: -33.87, lng: 151.21 };
+  const points = [marinaBay, london, reykjavik, { lat: NaN, lng: 0 }, sydney];
+  const sessions = [{ id: 'trip', points }, { id: 'separate-day', points: [london] }];
+  const saved = structuredClone(sessions);
+  const visible = sessionsInRegion(sessions, ALL_LOCATIONS);
+  assert.deepEqual(visible.map(session => session.points), [points.slice(0, 3), [sydney], [london]]);
+  assert.equal(inRegion(sydney, ALL_LOCATIONS), true);
+  assert.equal(inRegion({ lat: 91, lng: 0 }, ALL_LOCATIONS), false);
+  assert.equal(regionForLocation(london), undefined);
+  assert.deepEqual(sessions, saved);
+});
+
+test('the full-trip extent includes GPS and photo-only places and ignores invalid coordinates', () => {
+  const sessions = [{ points: Array.from({ length: 40320 }, () => marinaBay) }, { points: [reykjavik, { lat: 91, lng: 0 }] }];
+  const memories = [{ location: { lat: -33.87, lng: 151.21 } }, { location: null }, { location: { lat: 0, lng: Infinity } }];
+  assert.deepEqual(fullPathBounds(sessions, memories), [[-33.87, -21.9426], [64.1466, 151.21]]);
+  assert.deepEqual(fullPathBounds([], [{ location: marinaBay }]), [[marinaBay.lat, marinaBay.lng], [marinaBay.lat, marinaBay.lng]]);
+  assert.equal(fullPathBounds([{ points: [{ lat: NaN, lng: 0 }] }], []), null);
 });
 
 function mapState() {
@@ -45,6 +68,8 @@ function mapState() {
       this.center = this.restriction ? this.restriction.center : center;
       this.zoom = Math.max(this.minimum, zoom);
     },
+    fitBounds(area, options) { this.fitOptions = options; this.setView(area.getCenter(), Math.min(this.fitZoom, options.maxZoom)); },
+    fitWorld(options) { this.fitOptions = options; this.setView([0, 0], 1); },
   };
 }
 const bounds = center => ({ center, getCenter() { return center; }, pad() { return this; } });
@@ -67,4 +92,20 @@ test('resizing recomputes a lower country minimum while preserving a deliberate 
   assert.equal(map.minimum, 10); assert.equal(map.zoom, 10);
   map.zoom = 15; map.fitZoom = 11; resizeRegion(map, area);
   assert.equal(map.minimum, 11); assert.equal(map.zoom, 15);
+});
+
+test('the full map clears country restrictions, limits single-point zoom and supports an empty trip', () => {
+  const map = mapState();
+  map.fitZoom = 11; focusRegion(map, bounds(singapore.center));
+  const full = bounds([32, 45]);
+  map.fitZoom = 3; focusAllLocations(map, full);
+  assert.equal(map.restriction, null); assert.equal(map.minimum, 0);
+  assert.deepEqual(map.center, full.center); assert.equal(map.zoom, 3);
+  assert.deepEqual(map.fitOptions.padding, [32, 32]);
+  map.fitZoom = 20; focusAllLocations(map, bounds(marinaBay));
+  assert.equal(map.zoom, 13);
+  focusAllLocations(map, null);
+  assert.deepEqual(map.center, [0, 0]); assert.equal(map.zoom, 1);
+  map.fitZoom = 6; const country = bounds(iceland.center); focusRegion(map, country);
+  assert.equal(map.restriction, country); assert.equal(map.minimum, 6);
 });

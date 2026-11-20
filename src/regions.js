@@ -4,10 +4,13 @@ export const REGIONS = [
   { id: 'iceland', name: 'Iceland', bounds: [[63.25, -24.9], [66.75, -13.1]], center: [64.9, -19], zoom: 6, outline: '/assets/iceland.geo.json' },
   { id: 'singapore', name: 'Singapore', bounds: [[1.15, 103.59], [1.48, 104.12]], center: [1.315, 103.855], zoom: 11, outline: '/assets/singapore.geo.json' },
 ];
-export const regionById = id => REGIONS.find(region => region.id === id) || REGIONS[0];
+export const ALL_LOCATIONS = { id: 'all', name: 'All locations', center: [20, 0], zoom: 1 };
+export const MAP_VIEWS = [...REGIONS, ALL_LOCATIONS];
+export const regionById = id => MAP_VIEWS.find(region => region.id === id) || REGIONS[0];
 // These are map areas including nearby coast and islands, not political border checks.
 export function inRegion(location, region) {
   if (!validLocation(location)) return false;
+  if (region.id === ALL_LOCATIONS.id) return true;
   const [[south, west], [north, east]] = region.bounds;
   return location.lat >= south && location.lat <= north && location.lng >= west && location.lng <= east;
 }
