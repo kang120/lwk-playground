@@ -74,10 +74,11 @@ export async function locationRecord(payload, device, now = Date.now()) {
   if (typeof payload._type !== 'string') throw new HttpError(400, 'Missing OwnTracks message type.');
   if (payload._type !== 'location') return null;
   const { lat, lon, tst, acc } = payload;
+  // Accuracy describes uncertainty, not validity. Coarse fixes must not block uploads.
   if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180
     || !Number.isInteger(tst) || tst < 946684800 || tst > Math.floor(now / 1000) + 86400
-    || (acc != null && (!Number.isFinite(acc) || acc < 0 || acc > 100000))) {
-    throw new HttpError(400, 'Invalid location coordinates or timestamp.');
+    || (acc != null && (!Number.isFinite(acc) || acc < 0))) {
+    throw new HttpError(400, 'Invalid location coordinates, timestamp, or accuracy.');
   }
   const fingerprint = `${device}:${tst}:${lat}:${lon}`;
   const id = [...await digest(fingerprint)].map(byte => byte.toString(16).padStart(2, '0')).join('');

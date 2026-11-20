@@ -7,7 +7,7 @@ export function validateBackupLocations(data) {
   if (data?.version !== 1 || !Array.isArray(data.trackerPoints) || !Array.isArray(data.sessions) || data.sessions.length > 20000) throw invalid();
   let total = data.trackerPoints.length;
   const cleanPoint = point => {
-    if (!validLocation(point) || !validDate(point.timestamp) || (point.accuracy != null && (!Number.isFinite(point.accuracy) || point.accuracy < 0 || point.accuracy > 100000))) throw invalid();
+    if (!validLocation(point) || !validDate(point.timestamp) || (point.accuracy != null && (!Number.isFinite(point.accuracy) || point.accuracy < 0))) throw invalid();
     return { lat: point.lat, lng: point.lng, timestamp: new Date(point.timestamp).toISOString(), accuracy: point.accuracy ?? null };
   };
   const ids = new Set();

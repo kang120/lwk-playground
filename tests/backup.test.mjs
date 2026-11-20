@@ -64,6 +64,22 @@ test('empty trip exports and imports without inventing photos or locations', asy
   assert.deepEqual(await readTripBackup(result.blob), { memories: [], photos: [], trackerPoints: [], sessions: [] });
 });
 
+test('coarse OwnTracks accuracy survives a portable backup and import while malformed accuracy stays invalid', async () => {
+  await clear();
+  const coarse = { ...point, accuracy: 149000 };
+  const result = await createBackup({ memories: [], photos: [], trackerPoints: [coarse], sessions: [] });
+  const restored = await readTripBackup(result.blob);
+  assert.equal(restored.trackerPoints[0].accuracy, 149000);
+  await restoreTripBackup(restored, photoHash);
+  assert.equal((await getAll('importedPoints'))[0].accuracy, 149000);
+  assert.deepEqual(await getAll('trackerPoints'), []);
+  for (const accuracy of [-1, '149000']) {
+    const invalid = await createBackup({ memories: [], photos: [], trackerPoints: [{ ...coarse, accuracy }], sessions: [] });
+    await assert.rejects(readTripBackup(invalid.blob), /invalid locations/);
+  }
+  await clear();
+});
+
 test('all backend pages are exported from cursor zero, independent of local cache', async () => {
   const cursors = [];
   const points = await fetchBackupLocations(() => {}, async after => {

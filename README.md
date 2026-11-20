@@ -38,6 +38,13 @@ locations or download the configuration. A service token does not provide a
 browser identity. Location uploads acknowledge only successful durable writes;
 retries deduplicate. No request payloads or credentials are logged.
 
+OwnTracks uploads and backup imports accept any finite, nonnegative accuracy in
+metres, including coarse cellular fixes above 100 km. These originals remain
+available in exports, but route rendering excludes accuracy above 100 metres and
+breaks the line at those points. Poor precision does not produce HTTP 400 or
+block subsequent uploads. Invalid coordinates, timestamps, negative/non-numeric
+accuracy, and malformed JSON are still rejected.
+
 Configure the runtime secret `OWNTRACKS_SERVICE_TOKEN` with this Site's service
 access credential returned by Sites. Never put it in client source, Git, command
 arguments, or a public configuration file. The authenticated configuration

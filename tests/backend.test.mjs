@@ -69,13 +69,29 @@ test('authenticated uploads persist after the request, deduplicate retries, and 
 });
 test('invalid locations and malformed batches cannot partially change storage',async t=>{
   const env=fixture(t);
-  for(const payload of [{...point(now),lat:91},{...point(now),lon:'-21'},{...point(now),tst:now*1000},{...point(now),acc:-2},'{bad json',[point(now),{...point(now+1),lat:Infinity}]]){
+  for(const payload of [{...point(now),lat:91},{...point(now),lon:'-21'},{...point(now),tst:now*1000},{...point(now),acc:-2},{...point(now),acc:'149000'},JSON.stringify(point(now)).replace('"acc":8','"acc":1e999'),'{bad json',[point(now),{...point(now+1),lat:Infinity}]]){
     assert.equal((await publish(env,payload)).status,400);
   }
   assert.equal((await (await read(env,'/api/tracker/status')).json()).count,0);
   assert.equal((await publish(env,point(now),AuthorizationHeader('wrong'))).status,401);
 });
 function AuthorizationHeader(password){return {Authorization:'Basic '+btoa('iceland:'+password)};}
+
+test('coarse iPhone fixes are acknowledged and preserved without blocking later precise fixes or drawing false paths',async t=>{
+  const env=fixture(t), device='00000000-0000-4000-8000-000000000001';
+  const headers={'X-Limit-D':device};
+  const coarse={...point(now-10,64.2),acc:149000,created_at:now-5,m:2,motionactivities:['stationary']};
+  assert.equal((await publish(env,point(now-20,64.1),headers)).status,200);
+  const response=await publish(env,coarse,headers);
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),[]);
+  assert.equal((await publish(env,coarse,headers)).status,200);
+  assert.equal((await publish(env,point(now,64.3),headers)).status,200);
+  const page=await (await read(env,'/api/tracker/points')).json();
+  assert.equal(page.points.length,3);
+  assert.equal(page.points[1].accuracy,149000);assert.equal(page.points[1].device,device);
+  assert.deepEqual(trackerSessions(page.points).map(session=>session.points.map(point=>point.lat)),[[64.1],[64.3]]);
+  assert.equal((await publish(env,[{...point(now+1),acc:500000},{...point(now+2),acc:149000.5}],headers)).status,200);
+});
 test('empty and status messages are acknowledged without storing sensitive metadata',async t=>{
   const env=fixture(t);
   assert.equal((await publish(env,'')).status,200);
