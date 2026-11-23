@@ -1,13 +1,12 @@
 import { Zip, ZipPassThrough, Unzip } from 'fflate';
 import { validateBackupLocations } from './import-locations.js';
+import { MEDIA_FORMATS, MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, mediaInfo, validMediaArchivePath } from './media.js';
 import { validLocation } from './model.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 
 const FORMAT = 'iceland-map-backup';
-const MAX_PHOTO = 40 * 1024 * 1024;
 const MAX_JSON = 64 * 1024 * 1024;
 const MAX_BACKUP = 2 * 1024 * 1024 * 1024;
-const extensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
 const invalid = () => new Error('This backup is incomplete or invalid. Choose the original ZIP exported by Iceland Map.');
 const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 200;
 const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
@@ -41,18 +40,18 @@ export function locationGeoJSON(trackerPoints, sessions) {
 export async function createBackup({ memories, photos, sessions = [], trackerPoints = [] }, onProgress = () => {}) {
   const referenced = new Set(memories.flatMap(memory => memory.photoIds || []));
   const originals = photos.filter(photo => referenced.has(photo.id));
-  if (originals.length !== referenced.size || originals.length > 20000) throw new Error('A saved photo is missing. The backup was not created.');
+  if (originals.length !== referenced.size || originals.length > 20000) throw new Error('A saved photo or video is missing. The backup was not created.');
   if (originals.reduce((size, photo) => size + (photo.blob?.size || 0), 0) > MAX_BACKUP - MAX_JSON * 3) throw new Error('This backup is too large for one download (2 GB maximum).');
   const metadata = [];
   for (const photo of originals) {
-    const type = photo.type || photo.blob?.type;
-    if (!validId(photo.id) || !(photo.blob instanceof Blob) || !extensions[type] || !photo.blob.size || photo.blob.size > MAX_PHOTO) throw new Error('A saved photo could not be read. The backup was not created.');
-    onProgress(`Preparing photo ${metadata.length + 1} of ${originals.length}…`);
-    metadata.push({ id: photo.id, name: photo.name || 'Photo', type, size: photo.blob.size,
-      file: `photos/photo-${String(metadata.length + 1).padStart(6, '0')}.${extensions[type]}`, sha256: await photoHash(photo.blob) });
+    const format = mediaInfo(photo);
+    if (!validId(photo.id) || !(photo.blob instanceof Blob) || !format || !photo.blob.size || photo.blob.size > format.maxBytes) throw new Error('A saved file could not be read. The backup was not created.');
+    onProgress(`Preparing file ${metadata.length + 1} of ${originals.length}…`);
+    metadata.push({ id: photo.id, name: photo.name || 'Memory', type: format.type, size: photo.blob.size,
+      file: `${format.kind === 'video' ? 'videos/video' : 'photos/photo'}-${String(metadata.length + 1).padStart(6, '0')}.${format.extension}`, sha256: await photoHash(photo.blob) });
   }
   const exportedAt = new Date().toISOString();
-  const manifest = { format: FORMAT, version: 1, exportedAt, memories: cleanMemories(memories, new Set(metadata.map(photo => photo.id))), photos: metadata };
+  const manifest = { format: FORMAT, version: metadata.some(file => file.type.startsWith('video/')) ? 2 : 1, exportedAt, memories: cleanMemories(memories, new Set(metadata.map(photo => photo.id))), photos: metadata };
   const entries = [
     ['iceland-backup.json', jsonBlob(manifest)],
     ['locations.json', jsonBlob({ version: 1, exportedAt, trackerPoints, sessions })],
@@ -90,14 +89,15 @@ export async function readTripBackup(blob, onProgress = () => {}) {
   let total = 0, failure;
   const unzip = new Unzip(file => {
     if (files.has(file.name) || pending.has(file.name) || files.size + pending.size >= 20003
-      || !/^(iceland-backup\.json|locations\.json|locations\.geojson|photos\/photo-\d{6}\.(jpg|png|webp|gif|avif))$/.test(file.name)
+      || (!/^(iceland-backup\.json|locations\.json|locations\.geojson)$/.test(file.name) && !validMediaArchivePath(file.name))
       || file.compression !== 0) throw invalid();
     pending.add(file.name);
     const chunks = []; let size = 0;
     file.ondata = (error, data, final) => {
       if (error) { failure = invalid(); return; }
       size += data.length; total += data.length;
-      if (size > (file.name.startsWith('photos/') ? MAX_PHOTO : MAX_JSON) || total > MAX_BACKUP) throw invalid();
+      const limit = file.name.startsWith('photos/') ? MAX_PHOTO_BYTES : file.name.startsWith('videos/') ? MAX_VIDEO_BYTES : MAX_JSON;
+      if (size > limit || total > MAX_BACKUP) throw invalid();
       chunks.push(data.slice());
       if (final) { files.set(file.name, new Blob(chunks)); pending.delete(file.name); }
     };
@@ -113,16 +113,18 @@ export async function readTripBackup(blob, onProgress = () => {}) {
   if (pending.size || files.size !== footer.getUint16(10, true) || !files.has('iceland-backup.json') || !files.has('locations.json') || !files.has('locations.geojson')) throw invalid();
   let manifest;
   try { manifest = JSON.parse(await files.get('iceland-backup.json').text()); } catch { throw invalid(); }
-  if (manifest?.format !== FORMAT || manifest.version !== 1 || !Array.isArray(manifest.photos) || manifest.photos.length > 20000) throw invalid();
+  if (manifest?.format !== FORMAT || ![1, 2].includes(manifest.version) || !Array.isArray(manifest.photos) || manifest.photos.length > 20000) throw invalid();
   const photos = [], ids = new Set(), paths = new Set();
   for (const photo of manifest.photos) {
-    if (!photo || !validId(photo.id) || ids.has(photo.id) || paths.has(photo.file) || !extensions[photo.type]
-      || !/^photos\/photo-\d{6}\.(jpg|png|webp|gif|avif)$/.test(photo.file) || !photo.file.endsWith('.' + extensions[photo.type])
+    const format = Object.hasOwn(MEDIA_FORMATS, photo?.type) ? MEDIA_FORMATS[photo.type] : null;
+    if (!photo || !validId(photo.id) || ids.has(photo.id) || paths.has(photo.file) || !format
+      || (format.kind === 'video' && manifest.version !== 2)
+      || !validMediaArchivePath(photo.file) || !photo.file.startsWith(format.kind === 'video' ? 'videos/video-' : 'photos/photo-') || !photo.file.endsWith('.' + format.extension)
       || typeof photo.name !== 'string' || photo.name.length > 1000 || !/^[a-f0-9]{64}$/.test(photo.sha256)) throw invalid();
     const original = files.get(photo.file);
-    if (!original?.size || original.size !== photo.size || original.size > MAX_PHOTO) throw invalid();
-    onProgress(`Checking photo ${photos.length + 1} of ${manifest.photos.length}…`);
-    if (await photoHash(original) !== photo.sha256) throw new Error('A photo in this backup is damaged. No photos were imported.');
+    if (!original?.size || original.size !== photo.size || original.size > format.maxBytes) throw invalid();
+    onProgress(`Checking file ${photos.length + 1} of ${manifest.photos.length}…`);
+    if (await photoHash(original) !== photo.sha256) throw new Error('A file in this backup is damaged. Nothing was imported.');
     ids.add(photo.id); paths.add(photo.file);
     photos.push({ id: photo.id, name: photo.name, type: photo.type, blob: original.slice(0, original.size, photo.type), sha256: photo.sha256 });
   }

@@ -123,7 +123,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, dataR
       const pins = groupPhotoPins(memories, location => map.project([location.lat, location.lng], map.getZoom()));
       for (const pin of pins) {
         const count = pin.photos.length;
-        const label = count === 1 ? 'Open saved photo' : `Open ${count} saved photos`;
+        const label = count === 1 ? 'Open saved memory' : `Open ${count} saved memories`;
         const marker = L.marker([pin.location.lat, pin.location.lng], {
           ...PHOTO_MARKER_OPTIONS, title: label, alt: label,
           icon: L.divIcon({ className: 'photo-pin-wrap', iconSize: [40, 44], iconAnchor: [20, 42],
@@ -147,5 +147,5 @@ export default function TripMap({ region, viewRequest, sessions, memories, dataR
     }
     return () => map.removeLayer(dot);
   }, [currentLocation, region]);
-  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path and photo pins`} />;
+  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path and memory pins`} />;
 }

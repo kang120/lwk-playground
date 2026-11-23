@@ -1,7 +1,7 @@
 ﻿import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { extname } from 'node:path';
 const root = 'dist/client';
-const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml' };
+const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.gif':'image/gif' };
 async function files(directory) {
   const result=[];
   for (const entry of await readdir(directory,{withFileTypes:true})) {

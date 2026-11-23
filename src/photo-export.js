@@ -1,12 +1,12 @@
+import { mediaInfo } from './media.js';
 // Prepare the original before a tap: iOS requires share() to run during user activation.
 export function originalPhotoFile(photo) {
-  if (!(photo?.blob instanceof Blob) || !photo.blob.size) throw new Error('This photo is unavailable on this device.');
-  const type = photo.type || photo.blob.type;
-  const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' }[type];
-  if (!extension) throw new Error('This photo format cannot be shared.');
-  let name = (photo.name || `Trip-photo.${extension}`).replaceAll(/[\\/\u0000-\u001f\u007f]/g, '_');
-  if (!/\.(jpe?g|png|webp|gif|avif)$/i.test(name)) name += `.${extension}`;
-  return new File([photo.blob], name, { type, lastModified: photo.blob.lastModified || Date.now() });
+  if (!(photo?.blob instanceof Blob) || !photo.blob.size) throw new Error('This file is unavailable on this device.');
+  const format = mediaInfo(photo);
+  if (!format) throw new Error('This file format cannot be shared.');
+  let name = (photo.name || `Trip-${format.kind === 'video' ? 'video' : 'photo'}.${format.extension}`).replaceAll(/[\\/\u0000-\u001f\u007f]/g, '_');
+  if (!/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v)$/i.test(name)) name += `.${format.extension}`;
+  return new File([photo.blob], name, { type: format.type, lastModified: photo.blob.lastModified || Date.now() });
 }
 
 export function canSharePhoto(file, device = globalThis.navigator) {
@@ -19,14 +19,14 @@ export function isAppleTouchDevice(device = globalThis.navigator) {
 }
 
 export async function shareOriginalPhoto(file, device = globalThis.navigator) {
-  if (!canSharePhoto(file, device)) throw new Error('Sharing is unavailable here. Download the original, or touch and hold the photo to save it.');
+  if (!canSharePhoto(file, device)) throw new Error('Sharing is unavailable here. Download the original file instead.');
   try {
-    // No URL, location, or text: share only the original image, keeping image actions available.
+    // Share only the original media file, without adding URLs or location text.
     await device.share({ files: [file] });
     // The browser cannot tell whether the user chose Photos or another destination.
     return 'shared';
   } catch (error) {
     if (error.name === 'AbortError') return 'cancelled';
-    throw new Error('Could not open the share sheet. Try again, download the original, or touch and hold the photo to save it.');
+    throw new Error('Could not open the share sheet. Try again, download the original, or use another browser.');
   }
 }

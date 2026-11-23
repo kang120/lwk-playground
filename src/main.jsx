@@ -14,6 +14,7 @@ import PhotoViewer from './PhotoViewer.jsx';
 import { photosStillOnPins } from './photo-viewer.js';
 import { deletePhotoFromPin, getAll, saveTrackerPoints } from './db.js';
 import { savePhotoSelection } from './photo-upload.js';
+import { MEDIA_ACCEPT } from './media.js';
 import { fetchTrackerPage, trackerSessions } from './tracker.js';
 import './styles.css';
 
@@ -131,7 +132,7 @@ function App() {
     try {
       const { memory, photos } = await savePhotoSelection(files, async () => {
         const position = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve,
-          error => reject(new Error(error.code === 1 ? 'Allow location access to attach these photos.' : 'Could not get your location. Please try again.')),
+          error => reject(new Error(error.code === 1 ? 'Allow location access to attach photos or videos.' : 'Could not get your location. Please try again.')),
           { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
         return { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy };
       });
@@ -139,7 +140,7 @@ function App() {
       setMemories(previous => [...previous, memory]); setCurrentLocation(location);
       const photoRegion = regionForLocation(location);
       setRegionId(previous => previous === 'all' || !photoRegion ? 'all' : photoRegion.id);
-      showMessage(photos.length === 1 ? 'Photo saved on this device.' : `${photos.length} photos saved on this device.`);
+      showMessage(photos.length === 1 ? 'Memory saved on this device.' : `${photos.length} memories saved on this device.`);
       setGallery({ photos: photos.map(photo => ({ photoId: photo.id, memoryId: memory.id, date: memory.date })), opener: photoButton.current, justAdded: true });
     } catch (error) { showMessage(error.message, true); }
     finally { setSavingPhoto(false); }
@@ -153,8 +154,8 @@ function App() {
       <div className="actions">
         <button className="button record-button backup-button" aria-label="Backup and transfer" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}><Icon name="archive" size={18}/><span>Backup</span></button>
         <button className="button record-button" aria-label="Connect iPhone tracker" onClick={() => setSetup(true)}><Icon name="phone" size={18}/><span>iPhone tracker</span></button>
-        <button className="button photo-button" ref={photoButton} aria-label={savingPhoto ? 'Saving photos' : 'Add photos'} disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add photos'}</span></button>
-        <input className="hidden-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files || []); event.target.value=''; attachPhotos(files); }}/>
+        <button className="button photo-button" ref={photoButton} aria-label={savingPhoto ? 'Saving files' : 'Add photos or videos'} title="Photos up to 40 MB; videos up to 250 MB" disabled={!ready || savingPhoto} onClick={() => fileInput.current.click()}><Icon name="camera" size={18}/><span>{savingPhoto ? 'Saving…' : 'Add media'}</span></button>
+        <input className="hidden-input" type="file" accept={MEDIA_ACCEPT} multiple ref={fileInput} onChange={event => { const files = Array.from(event.target.files || []); event.target.value=''; attachPhotos(files); }}/>
       </div>
     </header>
     <nav className="country-navigation" aria-label="Choose map view">
@@ -165,10 +166,10 @@ function App() {
     <main className="map-area">
       <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} dataReady={ready && (synced || !!syncError)} currentLocation={currentLocation} mapRef={mapRef} onOpenPhotos={setGallery} onError={text => setMessage(previous => previous || { text, error:false })}/>
       <button type="button" className="button record-button itinerary-open" aria-haspopup="dialog" aria-expanded={planOpen} onClick={() => setPlanOpen(true)}><Icon name="calendar" size={18}/>Today's plan</button>
-      {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and photos will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
+      {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and memories will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
     </main>
-    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : (points.length || importedPoints.length || legacySessions.length) ? `${visiblePointTotal} locations${region.id === 'all' ? ' worldwide' : ` in ${region.name}`}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} photos{region.id === 'all' ? ' worldwide' : ` in ${region.name}`}</span></footer>
+    <footer className="footer"><span className={`record-status ${syncError ? 'has-error' : ''}`}><Icon name="route" size={16}/>{syncError || (!synced ? 'Connecting to your tracker…' : (points.length || importedPoints.length || legacySessions.length) ? `${visiblePointTotal} locations${region.id === 'all' ? ' worldwide' : ` in ${region.name}`}` : 'Waiting for OwnTracks')}</span><LastLocationSync at={lastLocationSync} confirmed={syncTimeConfirmed} error={syncError}/><span className="photo-status"><Icon name="camera" size={16}/>{photoTotal} memories{region.id === 'all' ? ' worldwide' : ` in ${region.name}`}</span></footer>
     {backup && <BackupDialog onClose={() => setBackup(false)} onImported={result => {
       setMemories(previous => [...new Map([...previous, ...result.addedMemories].map(memory => [memory.id, memory])).values()]);
       setImportedPoints(previous => [...new Map([...previous, ...result.addedPoints].map(point => [point.id, point])).values()]);
@@ -179,7 +180,7 @@ function App() {
     {planOpen && <ItineraryDialog onClose={() => setPlanOpen(false)}/>}
     {gallery && selectedPhotos.length > 0 && <PhotoViewer photos={selectedPhotos} opener={gallery.opener} justAdded={gallery.justAdded} onClose={() => setGallery(null)} onDelete={async entry => {
       setMemories(await deletePhotoFromPin(entry.memoryId, entry.photoId));
-      showMessage('Photo deleted from this pin on this device.');
+      showMessage('Memory deleted from this pin on this device.');
     }}/>}
   </div>;
 }

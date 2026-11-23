@@ -31,16 +31,16 @@ export default function BackupDialog({ onClose, onImported }) {
     const result = await exportData(setMessage);
     download.current = URL.createObjectURL(result.blob);
     setBackup({ ...result, url: download.current });
-    setMessage(`Backup ready · ${result.photos} photos and ${result.locations} locations. Tap Save ZIP below.`);
+    setMessage(`Backup ready · ${result.photos} files and ${result.locations} locations. Tap Save ZIP below.`);
   });
   const importBackup = file => {
     if (!file) return;
     run(async () => {
       const data = await readTripBackup(file, setMessage);
-      setMessage('Merging photos and locations on this device...');
+      setMessage('Merging memories and locations on this device...');
       const result = await restoreTripBackup(data, photoHash);
       onImported(result);
-      setMessage(`${result.addedPhotos} photos and ${result.addedLocations} locations added. Existing data was kept; duplicates were skipped.`);
+      setMessage(`${result.addedPhotos} files and ${result.addedLocations} locations added. Existing data was kept; duplicates were skipped.`);
     });
   };
   const keys = event => {
@@ -58,17 +58,17 @@ export default function BackupDialog({ onClose, onImported }) {
       <h1 id="backup-title">Backup & transfer</h1>
       <div className="backup-section">
         <h2>Export your trip</h2>
-        <p>Save one ZIP with all locations received by the backend, plus the original photos and pins saved on this device. Internet is needed to load the full path.</p>
-        <button className="button photo-button" onClick={exportBackup} disabled={busy}>Export locations & photos</button>
+        <p>Save one ZIP with all locations received by the backend, plus the original photos, videos and pins saved on this device. Internet is needed to load the full path.</p>
+        <button className="button photo-button" onClick={exportBackup} disabled={busy}>Export trip backup</button>
         {backup && <a className="button record-button save-backup" href={backup.url} download={backup.name}>Save ZIP · {(backup.blob.size / 1024 / 1024).toFixed(1)} MB</a>}
-        <p className="backup-help">On iPhone, save the ZIP to Files. Keep it intact to transfer photo pins.</p>
+        <p className="backup-help">On iPhone, save the ZIP to Files. Keep it intact to transfer memory pins.</p>
       </div>
       <div className="backup-section">
         <h2>Import & merge</h2>
-        <p>Choose an exported ZIP to combine its locations and photos with this device. Existing data stays saved, matching records are skipped, and photos keep their pins and dates.</p>
-        <button className="button record-button" onClick={() => input.current.click()} disabled={busy}>Import locations & photos</button>
+        <p>Choose an exported ZIP to combine its locations, photos and videos with this device. Existing data stays saved, matching records are skipped, and memories keep their pins and dates.</p>
+        <button className="button record-button" onClick={() => input.current.click()} disabled={busy}>Import trip backup</button>
         <input className="hidden-input" type="file" accept=".zip,application/zip,application/x-zip-compressed" ref={input} onChange={event => { importBackup(event.target.files[0]); event.target.value = ''; }}/>
-        <p className="backup-help">Imported locations and photos are saved on this device. OwnTracks continues syncing its recorded path from the backend.</p>
+        <p className="backup-help">Imported locations and memories are saved on this device. OwnTracks continues syncing its recorded path from the backend.</p>
       </div>
       {message && <p className={`backup-status ${error ? 'has-error' : ''}`} role={error ? 'alert' : 'status'}>{message}</p>}
       <button className="button record-button" onClick={onClose} disabled={busy}>Back to map</button>

@@ -25,3 +25,15 @@ export function stopMapLink(stop) {
 export function stopReferenceLinks(stop) {
   return [...new Set(stop.links.map(safeItineraryLink).filter(url => url && url !== safeItineraryLink(stop.mapUrl)))];
 }
+
+// Build one Google Maps driving route from the ordered locations in a day.
+// Skip free-form activities (for example, "chill and easy") that are not places.
+export function dayRouteLink(day) {
+  const saved = safeItineraryLink(day.routeUrl);
+  if (saved) return saved;
+  const locations = day.stops
+    .filter(stop => stop.query || (stop.kind === 'stay' && stop.name))
+    .map(stop => `${stop.query || stop.name}, Iceland`);
+  if (locations.length < 2) return null;
+  return `https://www.google.com/maps/dir/${locations.map(encodeURIComponent).join('/')}/data=!4m2!4m1!3e0`;
+}

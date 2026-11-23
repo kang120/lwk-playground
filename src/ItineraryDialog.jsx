@@ -1,17 +1,23 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
-import { icelandDateKey, itinerary, itineraryDateLabel, itineraryDayIndex, safeItineraryLink, stopMapLink, stopReferenceLinks } from './itinerary.js';
+import { ItineraryScene, ItineraryPhotoCredits } from './ItineraryScene.jsx';
+import { itineraryImages, itineraryDayImages } from './itinerary-images.js';
+import { dayRouteLink, icelandDateKey, itinerary, itineraryDateLabel, itineraryDayIndex, stopMapLink, stopReferenceLinks } from './itinerary.js';
 
 function PlanStop({ stop, number }) {
   const map = stopMapLink(stop), links = stopReferenceLinks(stop);
+  const scene = itineraryImages[stop.id];
   const facts = [['Travel note', stop.travelNote], ['Hours in plan', stop.hours], ['Suggested time', stop.suggestedTime], ['Ticket in plan', stop.ticket]].filter(([, value]) => value);
   return <li className={`itinerary-stop ${stop.kind === 'stay' ? 'itinerary-stay' : ''}`}>
     <span className="itinerary-stop-number" aria-hidden="true">{number}</span>
     <div className="itinerary-stop-content">
       <div className="itinerary-stop-meta">{stop.time && <span className="itinerary-time">{stop.time}</span>}{stop.kind === 'stay' && <span>Stay</span>}{stop.status && <span>{stop.status}</span>}</div>
-      <h3>{stop.name}</h3>
-      {stop.originalName && <p className="itinerary-original-name">{stop.originalName}</p>}
+      <div className="itinerary-place-heading">
+        {scene && <ItineraryScene key={scene.src} scene={scene} compact/>}
+        <div><h3>{stop.name}</h3>{stop.originalName && <p className="itinerary-original-name">{stop.originalName}</p>}</div>
+      </div>
+      {scene?.representative && <p className="itinerary-area-preview">Area preview: {scene.caption}</p>}
       {stop.activity && <p className="itinerary-activity">{stop.activity}</p>}
       {links.length > 0 && <div className="itinerary-reference-links">{links.map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer">{stop.kind === 'stay' ? 'Stay details' : 'Details'}{index ? ` ${index + 1}` : ''}</a>)}</div>}
       {(facts.length > 0 || stop.notes.length > 0) && <details className="itinerary-notes">
@@ -45,7 +51,7 @@ export default function ItineraryDialog({ onClose }) {
     if (event.shiftKey && (document.activeElement === items[0] || document.activeElement === dialog.current)) { event.preventDefault(); items.at(-1).focus(); }
     else if (!event.shiftKey && (document.activeElement === items.at(-1) || document.activeElement === dialog.current)) { event.preventDefault(); items[0].focus(); }
   };
-  const route = safeItineraryLink(day.routeUrl);
+  const route = dayRouteLink(day);
   return createPortal(<div className="itinerary-backdrop" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="itinerary-dialog" role="dialog" aria-modal="true" aria-labelledby={title} tabIndex={-1} ref={dialog} onKeyDown={keys}>
       <header className="itinerary-header">
@@ -64,8 +70,10 @@ export default function ItineraryDialog({ onClose }) {
         <button type="button" className="itinerary-today" disabled={todayIndex < 0 || index === todayIndex} onClick={() => setIndex(todayIndex)}>Today</button>
       </div>
       <div className="itinerary-body" ref={body} role="region" aria-labelledby={dayTitle} tabIndex={0}>
+        {itineraryDayImages[day.number] && <ItineraryScene key={itineraryDayImages[day.number].src} scene={itineraryDayImages[day.number]}/>}
         {route && <a className="button record-button itinerary-route-link" href={route} target="_blank" rel="noopener noreferrer"><Icon name="map" size={17}/>Day route in Maps</a>}
         <ol className="itinerary-stops" key={day.number}>{day.stops.map((stop, position) => <PlanStop key={stop.id} stop={stop} number={position + 1}/>)}</ol>
+        <ItineraryPhotoCredits scenes={[itineraryDayImages[day.number], ...day.stops.map(stop => itineraryImages[stop.id])]}/>
       </div>
     </section>
   </div>, document.body);

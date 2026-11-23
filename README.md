@@ -75,15 +75,15 @@ The development server is loopback-only; Vite is not in the hosted Worker.
 
 ## Backup and transfer
 
-Open **Backup**, choose **Export locations & photos**, then **Save ZIP**. Export
+Open **Backup**, choose **Export trip backup**, then **Save ZIP**. Export
 fetches all backend locations, includes any older browser routes, and adds the
-original photos and pins from the current device. Internet is required; an
+original photos, videos and pins from the current device. Internet is required; an
 unavailable backend fails export instead of silently using an incomplete cached
 path. Locations received after export need a later backup.
 
 The ZIP contains `locations.json`, `locations.geojson`, `iceland-backup.json`,
-and a `photos/` folder of originals. Keep the ZIP intact. On the second device,
-open the same map, sign in, select **Backup**, and choose **Import locations & photos**. Dates and coordinates are restored without GPS permission. Existing data is
+and `photos/` and `videos/` folders of originals. Keep the ZIP intact. On the second device,
+open the same map, sign in, select **Backup**, and choose **Import trip backup**. Dates and coordinates are restored without GPS permission. Existing data is
 retained: locations are merged, overlapping route points are deduplicated, and
 photo attachments are appended to matching pins. Repeating an import adds no
 duplicates. Imported historical routes and photos are stored on this device,
@@ -95,7 +95,7 @@ Each original is checked against its exported SHA-256 checksum before an atomic
 storage transaction. Invalid, damaged, conflicting or incomplete backups cannot
 partially add pins. Import accepts the original uncompressed ZIP format produced
 by this app, not a folder re-zipped by another tool. The backup limit is 2 GB,
-with the existing 40 MB limit per photo; device memory and free storage can impose
+with limits of 40 MB per photo and 250 MB per video; device memory and free storage can impose
 lower limits.
 
 Backup tests cover original-byte round trips, full route pagination, duplicate
@@ -196,6 +196,30 @@ route/photo overlays remain available when map detail cannot load.
 
 ## Photo viewer actions
 
+**Add media** accepts mixed photo/video selections and tags the whole group with
+one current GPS fix. Photos retain the 40 MB per-file limit. MP4, MOV (including
+iPhone QuickTime files), WebM and M4V videos are accepted up to 250 MB per file.
+Original bytes stay in device storage. There is no server video upload or
+transcoding. The existing photo store and pin IDs are preserved.
+
+Opening a pin shows an inline video player with native controls. Playback starts
+on the user's action and stops on closing or changing the item. Browser codec
+support varies; a playback failure keeps Download available for the original.
+Save to Photos uses the native share sheet where supported, with Save Video for
+videos and Save Image for pictures. iPhone playback/share behavior needs a device
+check.
+
+Trip backups include videos in `videos/` and photos in `photos/`, with original
+names, types, hashes and shared pin references. Archives containing video use
+manifest version 2; image-only exports remain version 1. The importer accepts
+both versions, validates every original and merges atomically as before. The
+total ZIP limit remains 2 GB, subject to available device memory/storage.
+
+Daily plans now include real location photos, compact stop thumbnails and one
+day cover. Area-only references are labelled. Captions, creators, source pages
+and image licences are available in Photo credits. Reference images are separate
+from personal memories and are not included in trip backups.
+
 Clicking a pin opens a fixed screen-level viewer, outside the map DOM. It never
 opens a Leaflet popup or pans the map; marker focus also has automatic panning
 disabled. Originals use object-fit: contain and controls scroll inside the viewer
@@ -205,10 +229,10 @@ Deletion asks for confirmation, keeps other photos on that pin, removes empty
 pins, and retains shared originals still used by other pins. Deletion changes
 only this device.
 
-**Add photos** allows multiple library images in one selection. All selected
+**Add media** allows multiple library photos and videos in one selection. All selected
 originals are attached to one pin using one current GPS fix and saved in a single
 transaction. Any invalid file, location failure or failed write leaves the entire
-selection unsaved; existing data stays intact. The 40 MB limit applies per photo.
+selection unsaved; existing data stays intact. The limits are 40 MB per photo and 250 MB per video.
 The viewer opens with Previous/Next controls for the group. Camera capture can
 still provide a single photo through the same picker.
 

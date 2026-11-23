@@ -14,6 +14,11 @@ One map with Iceland / Singapore / All locations navigation, iPhone tracker setu
   notes and existing map links; preserve KIV items and avoid inventing activities.
 - Add photos supports multiple library files at once, saved atomically on one
   current-location pin. Photo pins display originals on the current device.
+- Add media also supports MP4, MOV, WebM and M4V videos (250 MB per file), with
+  inline playback, original download/delete and portable video-inclusive backups.
+  Preserve image-only backups and existing IndexedDB/pin IDs.
+- Itinerary photos show actual named locations; label area-only reference images
+  and preserve creator/source/licence attribution in the compact Photo credits view.
 - Backup exports backend locations and device-local original photos in one ZIP.
 - Import merges historical locations and photos on this device without replacing existing data.
 - Keep imported route points separate from live tracker cursors; exports combine both.

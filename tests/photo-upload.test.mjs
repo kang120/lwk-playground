@@ -47,7 +47,7 @@ test('cancelling and mixed invalid selections never request GPS or partly save f
   const locate = () => assert.fail('Invalid selections must be rejected before GPS');
   assert.equal(await savePhotoSelection([], locate), null);
   for (const invalid of [new File(['text'], 'note.txt', { type: 'text/plain' }), new File([], 'empty.jpg', { type: 'image/jpeg' }), { name: 'large.jpg', type: 'image/jpeg', size: 40 * 1024 * 1024 + 1 }]) {
-    await assert.rejects(savePhotoSelection([images()[0], invalid], locate), /No photos were saved/);
+    await assert.rejects(savePhotoSelection([images()[0], invalid], locate), /Nothing was saved/);
   }
   assert.deepEqual(await getAll('photos'), []);
   assert.deepEqual(await getAll('memories'), []);

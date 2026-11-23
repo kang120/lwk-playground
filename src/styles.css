@@ -253,6 +253,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .photo-gallery .photo-action-error { color: var(--error); font-size: 14px; text-align: left; }
 .photo-gallery .photo-save-help { color: var(--text-secondary); font-size: 14px; line-height: 1.5; }
 .photo-gallery-frame img { -webkit-touch-callout: default; }
+.photo-gallery-frame video { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; background: #000; }
 
 .itinerary-open { position: absolute; top: 16px; left: 16px; z-index: 700; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow); }
 .map-hint { top: 76px; }
@@ -293,6 +294,26 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .itinerary-notes dl > div { margin-bottom: 8px; }
 .itinerary-notes dt { color: var(--muted); }
 .itinerary-notes dd { margin: 0; color: var(--text); }
+.itinerary-day-scene { margin: 0 0 14px; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.itinerary-day-scene img { display: block; width: 100%; height: 175px; object-fit: cover; }
+.itinerary-day-scene figcaption { padding: 8px 11px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.itinerary-place-heading { display: flex; gap: 10px; align-items: flex-start; }
+.itinerary-place-heading > div { min-width: 0; flex: 1; }
+.itinerary-scene-thumb { flex: 0 0 88px; margin: 0; overflow: hidden; border-radius: 7px; background: var(--surface-soft); }
+.itinerary-scene-thumb img { display: block; width: 88px; height: 66px; object-fit: cover; }
+.itinerary-area-preview { margin: 7px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.itinerary-photo-credits { margin-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; line-height: 1.5; }
+.itinerary-photo-credits summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
+.itinerary-photo-credits p { margin: 0 0 10px; }
+.itinerary-photo-credits ul { list-style: none; padding: 0; margin: 0; }
+.itinerary-photo-credits li { display: grid; gap: 3px; margin-bottom: 14px; overflow-wrap: anywhere; }
+@media(max-width: 520px) {
+  .itinerary-day-scene img { height: 145px; }
+  .itinerary-place-heading { display: block; }
+  .itinerary-scene-thumb { float: left; width: 72px; margin: 0 10px 6px 0; }
+  .itinerary-scene-thumb img { width: 72px; height: 56px; }
+  .itinerary-place-heading::after { content: ''; display: block; clear: both; }
+}
 @media(max-width: 520px) {
   .itinerary-open { top: 12px; left: 12px; }
   .itinerary-dialog { padding: 16px; border-radius: 14px; }
