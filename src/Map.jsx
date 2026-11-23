@@ -12,7 +12,7 @@ import { inRegion } from './regions.js';
 import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from './map-view.js';
 setWorkerUrl(workerUrl);
 
-export default function TripMap({ region, viewRequest, sessions, memories, dataReady, currentLocation, onError, onOpenPhotos, mapRef }) {
+export default function TripMap({ region, viewRequest, sessions, memories, showPhotoPins = true, dataReady, currentLocation, onError, onOpenPhotos, mapRef }) {
   const container = useRef(null), routeLayer = useRef(null), photoLayer = useRef(null), coastLayer = useRef(null);
   const focusedLocation = useRef(null);
   const latestData = useRef({ sessions, memories });
@@ -118,6 +118,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, dataR
   useEffect(() => {
     const group = photoLayer.current, map = mapRef.current;
     if (!group || !map) return;
+    if (!showPhotoPins) { group.clearLayers(); return; }
     const renderPins = () => {
       group.clearLayers();
       const pins = groupPhotoPins(memories, location => map.project([location.lat, location.lng], map.getZoom()));
@@ -136,7 +137,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, dataR
     renderPins();
     map.on('zoomend', renderPins);
     return () => { map.off('zoomend', renderPins); group.clearLayers(); };
-  }, [memories]);
+  }, [memories, showPhotoPins]);
   useEffect(() => {
     if (!inRegion(currentLocation, region) || !mapRef.current) return;
     const map = mapRef.current;
@@ -147,5 +148,5 @@ export default function TripMap({ region, viewRequest, sessions, memories, dataR
     }
     return () => map.removeLayer(dot);
   }, [currentLocation, region]);
-  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path and memory pins`} />;
+  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path${showPhotoPins ? ' and memory pins' : ''}`} />;
 }

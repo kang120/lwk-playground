@@ -256,6 +256,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .photo-gallery-frame video { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; background: #000; }
 
 .itinerary-open { position: absolute; top: 16px; left: 16px; z-index: 700; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow); }
+.photo-pins-toggle { position: absolute; top: 16px; right: 16px; z-index: 700; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow); }
 .map-hint { top: 76px; }
 .itinerary-backdrop { position: fixed; inset: 0; z-index: 4500; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #050d1cbd; backdrop-filter: blur(5px); }
 .itinerary-dialog { width: min(680px, 100%); height: min(860px, calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))); min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 22px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--surface-raised); color: var(--text); box-shadow: var(--shadow-popover); outline: none; }
@@ -316,6 +317,7 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 }
 @media(max-width: 520px) {
   .itinerary-open { top: 12px; left: 12px; }
+  .photo-pins-toggle { top: 12px; right: 12px; }
   .itinerary-dialog { padding: 16px; border-radius: 14px; }
   .itinerary-header { margin-bottom: 14px; }
   .itinerary-header h1 { font-size: 21px; }
