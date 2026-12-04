@@ -1,10 +1,10 @@
 .portfolio {
   --portfolio-ink: #0c1428;
-  --portfolio-blue: #9dd9ff;
+  --portfolio-blue: #a8fff0;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  background: var(--page);
+  background: var(--page-glow), var(--page);
   color: var(--text);
 }
 .portfolio-shell { width: min(100%, 1320px); margin-inline: auto; padding: clamp(14px, 4vw, 52px); }
@@ -18,11 +18,12 @@
   min-height: 440px;
   padding: clamp(26px, 6vw, 82px);
   overflow: hidden;
-  border: 1px solid #34466a;
+  border: 1px solid #9b83d480;
   border-radius: clamp(20px, 4vw, 42px);
   background:
-    radial-gradient(ellipse at 86% 25%, #384e9570, transparent 52%),
-    linear-gradient(140deg, #0a1225, #131c39 85%);
+    radial-gradient(ellipse at 86% 25%, #b751ad55, transparent 55%),
+    radial-gradient(ellipse at 6% 90%, #1a8c9b53, transparent 55%),
+    linear-gradient(130deg, #102a3e, #292052 54%, #492041);
   color: #f8faff;
   box-shadow: 0 28px 70px #0b1c4633;
 }
@@ -38,12 +39,12 @@
 }
 .portfolio-role { margin: 0 0 18px; color: var(--portfolio-blue); font-size: .875rem; font-weight: 700; letter-spacing: .17em; text-transform: uppercase; }
 .portfolio-hero h1 { max-width: 9ch; margin: 0; font-size: clamp(3.3rem, 8vw, 7.6rem); font-weight: 720; line-height: .89; letter-spacing: -.095em; }
-.portfolio-hero h1 span { color: #b8d7ff; }
+.portfolio-hero h1 span { color: #f2c8f0; }
 .portfolio-lede { max-width: 36ch; margin: 27px 0; color: #d5dff3; font-size: clamp(1.03rem, 1.8vw, 1.2rem); line-height: 1.65; }
 .portfolio-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .portfolio-primary, .portfolio-link { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 19px; border: 1px solid #a4cbff60; border-radius: 9px; font-weight: 700; text-decoration: none; }
-.portfolio-primary { background: #bfdbff; color: var(--portfolio-ink); }
-.portfolio-primary:hover { background: #e0eeff; }
+.portfolio-primary { background: var(--mint-gradient); color: var(--portfolio-ink); }
+.portfolio-primary:hover { background: #b9fff0; }
 .portfolio-link { background: #a3baff0d; color: #f8faff; }
 .portfolio-link:hover { background: #a3baff24; }
 .portfolio-monogram {
@@ -55,12 +56,12 @@
   justify-self: center;
   border: 1px solid #a6ceff6b;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #628dfe65, #22294e55 64%, #92b5ff2b);
-  box-shadow: 0 0 70px #6692ff40, inset 0 0 42px #718fff38;
+  background: radial-gradient(circle at 35% 28%, #8aefee65, #653f9055 62%, #f195ce59);
+  box-shadow: 0 0 70px #e5a8ff40, inset 0 0 42px #e2a1ff38;
 }
 .portfolio-monogram::before, .portfolio-monogram::after { content: ""; position: absolute; inset: 10%; border: 1px solid #b1d2ff55; border-radius: 50%; }
 .portfolio-monogram::after { inset: -9%; border-style: dashed; transform: scaleY(.48) rotate(-36deg); }
-.portfolio-monogram span { color: #e3f0ff; font-size: clamp(2.2rem, 6.5vw, 6rem); font-weight: 700; letter-spacing: -.1em; text-shadow: 0 0 32px #81abfa; }
+.portfolio-monogram span { color: #fbebff; font-size: clamp(2.2rem, 6.5vw, 6rem); font-weight: 700; letter-spacing: -.1em; text-shadow: 0 0 32px #e3a0f5; }
 
 .portfolio-section { margin-top: clamp(42px, 7vw, 88px); }
 .portfolio-section h2 { margin: 0 0 22px; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.065em; }
@@ -75,20 +76,21 @@
   min-height: 190px;
   padding: 24px;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 110%, #3066a9, transparent 67%), #121f3a;
+  background: radial-gradient(ellipse at 50% 110%, #237d95, transparent 67%), linear-gradient(145deg, #112739, #172749);
   color: #f8faff;
 }
-.portfolio-project:nth-child(2) .portfolio-diagram { background: radial-gradient(ellipse at 50% 110%, #385a65, transparent 71%), #14232d; }
+.portfolio-project:nth-child(2) .portfolio-diagram { background: radial-gradient(ellipse at 50% 110%, #a44982, transparent 71%), linear-gradient(145deg, #241c46, #412049); }
 .portfolio-diagram::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#d0e3ff28 1px, transparent 1px); background-size: 16px 16px; pointer-events: none; }
 .portfolio-diagram-inputs { position: relative; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
 .portfolio-diagram-inputs span, .portfolio-diagram-core { padding: 8px 12px; border: 1px solid #d6ebff55; border-radius: 8px; background: #162946; font-size: .875rem; }
-.portfolio-diagram-core { position: relative; justify-self: center; min-width: 118px; border-color: #a7d5ff; background: #253b5d; font-weight: 750; box-shadow: 0 0 24px #89c4ff45; }
+.portfolio-diagram-core { position: relative; justify-self: center; min-width: 118px; border-color: #ffffff7a; background: var(--mint-gradient); color: var(--portfolio-ink); font-weight: 750; box-shadow: 0 0 24px #a1ffe845; }
+.portfolio-project:nth-child(2) .portfolio-diagram-core { background: var(--pink-gradient); box-shadow: 0 0 24px #f39bc945; }
 .portfolio-diagram-core::before { content: ""; position: absolute; bottom: 100%; left: 50%; height: 30px; border-left: 1px solid #b7daff80; }
 .portfolio-project-copy { padding: clamp(18px, 3vw, 30px); }
 .portfolio-project h3, .portfolio-job h3, .portfolio-education h3 { margin: 0; font-size: 1.2rem; letter-spacing: -.025em; }
 .portfolio-project-copy p, .portfolio-job p, .portfolio-job li, .portfolio-details dd, .portfolio-education p { color: var(--text-secondary); line-height: 1.65; }
 .portfolio-stack { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 19px 0 0; list-style: none; }
-.portfolio-stack li { border-radius: 7px; padding: 5px 9px; background: var(--surface-soft); color: var(--text-secondary); font-size: .875rem; }
+.portfolio-stack li { border-radius: 7px; padding: 5px 9px; background: var(--selection); color: var(--accent-text); font-size: .875rem; }
 .portfolio-timeline { border-top: 1px solid var(--border-strong); }
 .portfolio-job { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px 36px; padding: 25px 0; border-bottom: 1px solid var(--border); }
 .portfolio-job p { margin: 4px 0; }
