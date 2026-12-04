@@ -15,6 +15,15 @@ export function inRegion(location, region) {
   return location.lat >= south && location.lat <= north && location.lng >= west && location.lng <= east;
 }
 export const regionForLocation = location => REGIONS.find(region => inRegion(location, region));
+
+function isSingaporeIcelandTransit(point) {
+  const day = typeof point.timestamp === 'string' ? point.timestamp.slice(0, 10) : '';
+  if (day !== '2026-11-19' && day !== '2026-11-20') return false;
+  const offshoreApproach = point.lat >= 63.25 && point.lat < 63.95
+    && point.lng >= -22.25 && point.lng < -21.4;
+  return offshoreApproach || !regionForLocation(point);
+}
+
 export function sessionsInRegion(sessions, region) {
   const visible = [];
   for (const session of sessions) {
@@ -24,7 +33,7 @@ export function sessionsInRegion(sessions, region) {
       segment = [];
     };
     for (const point of session.points || []) {
-      if (inRegion(point, region)) segment.push(point); else flush();
+      if (inRegion(point, region) && !isSingaporeIcelandTransit(point)) segment.push(point); else flush();
     }
     flush();
   }

@@ -9,6 +9,7 @@ import { MAP_ATTRIBUTION, MAP_STYLES, basemapTheme, watchBasemapTheme } from './
 import { bindPhotoViewer, PHOTO_MARKER_OPTIONS } from './photo-viewer.js';
 import { groupPhotoPins } from './photo-pins.js';
 import { inRegion } from './regions.js';
+import { flightRoute } from './flight-route.js';
 import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from './map-view.js';
 setWorkerUrl(workerUrl);
 
@@ -77,7 +78,9 @@ export default function TripMap({ region, viewRequest, sessions, memories, showP
     if (!map) return;
     if (region.id === 'all') {
       const extent = fullPathBounds(latestData.current.sessions, latestData.current.memories);
-      focusAllLocations(map, extent ? L.latLngBounds(extent) : null);
+      const overview = L.latLngBounds(flightRoute);
+      if (extent) overview.extend(L.latLngBounds(extent));
+      focusAllLocations(map, overview);
       return;
     }
     const bounds = L.latLngBounds(region.bounds);
@@ -87,6 +90,21 @@ export default function TripMap({ region, viewRequest, sessions, memories, showP
     return () => { map.off('resize', resized); };
     // Refit on selection or the first completed load, not on each background GPS update.
   }, [region, viewRequest, overviewReady]);
+  useEffect(() => {
+    if (region.id !== 'all') return;
+    const map = mapRef.current;
+    const label = 'Singapore to Iceland · schematic flight route';
+    const flight = L.layerGroup().addTo(map);
+    L.polyline(flightRoute, { color: 'var(--location)', weight: 3, dashArray: '7 7', interactive: false }).addTo(flight);
+    L.marker(flightRoute[32], {
+      title: label, alt: label,
+      icon: L.divIcon({
+        className: 'flight-marker', iconSize: [34, 34], iconAnchor: [17, 17],
+        html: '<span aria-hidden="true">✈</span>',
+      }),
+    }).addTo(flight).bindPopup(label);
+    return () => map.removeLayer(flight);
+  }, [region]);
   useEffect(() => {
     const coast = coastLayer.current;
     coast.clearLayers();
@@ -148,5 +166,5 @@ export default function TripMap({ region, viewRequest, sessions, memories, showP
     }
     return () => map.removeLayer(dot);
   }, [currentLocation, region]);
-  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path${showPhotoPins ? ' and memory pins' : ''}`} />;
+  return <div ref={container} className="iceland-map" aria-label={`${region.name} map with your recorded path${region.id === 'all' ? ', schematic flight route' : ''}${showPhotoPins ? ' and memory pins' : ''}`} />;
 }
