@@ -77,8 +77,8 @@ function SiteNavigation({ page }) {
       <Icon name="grid" size={20}/>
     </button>
     <nav id="site-sections" className="site-navigation-panel" aria-label="Site sections" hidden={!open}>
-      <a href="#trip" aria-current={page === 'trip' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><Icon name="map" size={24}/><span>Trip</span></a>
-      <a href="#resume" aria-current={page === 'resume' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><Icon name="document" size={24}/><span>Resume</span></a>
+      <a className="site-tile site-tile-trip" href="#trip" aria-current={page === 'trip' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="map" size={23}/></span><span>Trip</span></a>
+      <a className="site-tile site-tile-resume" href="#resume" aria-current={page === 'resume' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="document" size={23}/></span><span>Resume</span></a>
     </nav>
   </div>;
 }

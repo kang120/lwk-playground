@@ -84,13 +84,62 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .brand-subtitle { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: .1px; }
 .header-start { display: flex; align-items: center; gap: 12px; margin-right: auto; }
 .site-navigation { position: relative; flex: none; width: max-content; }
-.site-navigation-toggle { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: 10px; color: var(--text); background: var(--surface); }
-.site-navigation-toggle:hover, .site-navigation-toggle[aria-expanded='true'] { background: var(--surface-hover); }
-.site-navigation-panel { position: absolute; z-index: 1; top: calc(100% + 8px); left: 0; width: min(252px, calc(100vw - 56px)); padding: 8px; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-popover); background: var(--surface-raised); }
-.site-navigation-panel:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.site-navigation-panel a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 68px; padding: 8px 2px; border-radius: 8px; color: var(--text); font-size: .875rem; text-align: center; text-decoration: none; }
-.site-navigation-panel a:hover { background: var(--surface-hover); }
-.site-navigation-panel a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+.site-navigation-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #c2a9ff85;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(140deg, #0d688b, #4936a4 55%, #9a337e);
+  box-shadow: 0 5px 13px #43339244, inset 0 1px 0 #ffffff40;
+  transition: box-shadow .18s ease, filter .18s ease;
+}
+.site-navigation-toggle circle:nth-child(3n + 1) { fill: #a8fff0; }
+.site-navigation-toggle circle:nth-child(3n) { fill: #ffd5ee; }
+.site-navigation-toggle:hover, .site-navigation-toggle[aria-expanded='true'] { filter: brightness(1.14); box-shadow: 0 6px 18px #5842b266, inset 0 1px 0 #ffffff66; }
+.site-navigation-panel {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 10px);
+  left: 0;
+  width: min(270px, calc(100vw - 40px));
+  padding: 10px;
+  border: 1px solid #8796d16e;
+  border-radius: 19px;
+  background: linear-gradient(135deg, #121f3a, #231b3c);
+  box-shadow: 0 16px 40px #10182e59, inset 0 1px 0 #ffffff18;
+}
+.site-navigation-panel:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; }
+.site-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 87px;
+  padding: 9px 4px;
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  color: #f9f5ff;
+  background: #ffffff09;
+  font-size: .875rem;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.site-tile-trip { --tile-accent: #86ffde; --tile-gradient: linear-gradient(145deg, #a1ffe8, #4fc6e2); }
+.site-tile-resume { --tile-accent: #ebc7ff; --tile-gradient: linear-gradient(145deg, #e8d1ff, #f39bc9); }
+.site-tile-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; color: #18213c; background: var(--tile-gradient); box-shadow: 0 4px 10px #0005, inset 0 1px 0 #ffffff8c; transition: transform .18s ease; }
+.site-tile:hover, .site-tile[aria-current='page'] { border-color: var(--tile-accent); background: #ffffff13; }
+.site-tile:hover .site-tile-icon { transform: translateY(-2px); }
+.site-navigation-panel a:focus-visible { outline-color: var(--tile-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .site-navigation-toggle, .site-tile-icon { transition: none; }
+  .site-tile:hover .site-tile-icon { transform: none; }
+}
 .resume-header { display: flex; justify-content: space-between; }
 .flight-marker { display: grid; place-items: center; border: 2px solid var(--location); border-radius: 50%; background: var(--surface-raised); color: var(--location); font-size: 23px; line-height: 1; box-shadow: var(--shadow); }
 .flight-marker span { transform: rotate(-95deg); }
