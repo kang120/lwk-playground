@@ -1,26 +1,33 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { localDatabase } from '../server/local-db.mjs';
 import worker, { ownTracksConfig, trackerPassword } from '../server/worker.js';
 import { trackerSessions } from '../src/tracker.js';
 
+const publicDevice='99DEF30C-4EFE-4A46-8123-1CE805739070';
 const origin='https://iceland.test';
 function fixture(t) {
-  const env={DB:localDatabase(),OWNTRACKS_SERVICE_TOKEN:'test-only-service-secret-not-a-real-token'};
+  const env={DB:localDatabase(),OWNTRACKS_SERVICE_TOKEN:'test-only-service-secret-not-a-real-token',TRACKER_OWNER_ID:'test-owner'};
   t.after(()=>env.DB.close());
   return env;
 }
 const point=(tst,lat=64.1,lon=-21.8)=>({_type:'location',lat,lon,tst,acc:8,tid:'IS'});
 async function publish(env,payload,headers={}) {
   const password=await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN);
-  return worker.fetch(new Request(origin+'/api/owntracks',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Basic '+btoa('iceland:'+password),'X-Limit-D':'iphone',...headers},body:typeof payload==='string'?payload:JSON.stringify(payload)}),env);
+  return worker.fetch(new Request(origin+'/api/owntracks',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Basic '+btoa('iceland:'+password),'X-Limit-D':publicDevice,...headers},body:typeof payload==='string'?payload:JSON.stringify(payload)}),env);
 }
 const read=(env,path,headers={'oai-authenticated-user-id':'test-owner'})=>worker.fetch(new Request(origin+path,{headers}),env);
 const now=Math.floor(Date.now()/1000)-60;
 
-test('anonymous and service callers cannot read routes or download tracker credentials',async t=>{
+test('public routes and status exclude other devices and tracker credentials stay private',async t=>{
   const env=fixture(t);
-  for(const path of ['/api/tracker/points','/api/tracker/status','/api/tracker/config','/api/tracker/settings','/']){
+  assert.equal((await publish(env,point(now),{'X-Limit-D':'other-device'})).status,200);
+  assert.equal((await publish(env,point(now+1))).status,200);
+  const page=await (await read(env,'/api/tracker/points?device=other-device',{})).json();
+  assert.deepEqual(page.points.map(p=>p.timestamp),[new Date((now+1)*1000).toISOString()]);
+  assert.equal((await (await read(env,'/api/tracker/status',{})).json()).count,1);
+  for(const path of ['/api/tracker/config','/api/tracker/settings']){
+    assert.equal((await read(env,path,{'oai-authenticated-user-id':'other-user'})).status,401);
     assert.equal((await read(env,path,{})).status,401);
     assert.equal((await read(env,path,{'OAI-Sites-Authorization':'Bearer test-only'})).status,401);
   }
@@ -78,7 +85,7 @@ test('invalid locations and malformed batches cannot partially change storage',a
 function AuthorizationHeader(password){return {Authorization:'Basic '+btoa('iceland:'+password)};}
 
 test('coarse iPhone fixes are acknowledged and preserved without blocking later precise fixes or drawing false paths',async t=>{
-  const env=fixture(t), device='00000000-0000-4000-8000-000000000001';
+  const env=fixture(t), device=publicDevice;
   const headers={'X-Limit-D':device};
   const coarse={...point(now-10,64.2),acc:149000,created_at:now-5,m:2,motionactivities:['stationary']};
   assert.equal((await publish(env,point(now-20,64.1),headers)).status,200);
@@ -88,7 +95,7 @@ test('coarse iPhone fixes are acknowledged and preserved without blocking later 
   assert.equal((await publish(env,point(now,64.3),headers)).status,200);
   const page=await (await read(env,'/api/tracker/points')).json();
   assert.equal(page.points.length,3);
-  assert.equal(page.points[1].accuracy,149000);assert.equal(page.points[1].device,device);
+  assert.equal(page.points[1].accuracy,149000);assert.equal(page.points[1].device,'iPhone 14 Pro Max');
   assert.deepEqual(trackerSessions(page.points).map(session=>session.points.map(point=>point.lat)),[[64.1],[64.3]]);
   assert.equal((await publish(env,[{...point(now+1),acc:500000},{...point(now+2),acc:149000.5}],headers)).status,200);
 });
@@ -118,7 +125,7 @@ test('queued offline points received late still reach the map in recorded time o
 test('route pagination does not drop records beyond one page',async t=>{
   const env=fixture(t);
   const statement='INSERT INTO tracker_points(id,device,observed_at,latitude,longitude,accuracy,received_at) VALUES (?,?,?,?,?,?,?)';
-  await env.DB.batch(Array.from({length:2005},(_,i)=>env.DB.prepare(statement).bind('point-'+i,'iphone',now-i,64,-21,5,now)));
+  await env.DB.batch(Array.from({length:2005},(_,i)=>env.DB.prepare(statement).bind('point-'+i,publicDevice,now-i,64,-21,5,now)));
   const page1=await (await read(env,'/api/tracker/points')).json();
   const page2=await (await read(env,'/api/tracker/points?after='+page1.next)).json();
   assert.equal(page1.points.length,2000);assert.equal(page1.hasMore,true);

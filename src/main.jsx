@@ -44,14 +44,14 @@ function TrackerSetup({ onClose, count, syncError }) {
       <span className="dialog-symbol"><Icon name="phone" size={24}/></span>
       <h1 id="tracker-title">Connect your iPhone</h1>
       <p>OwnTracks records your path while your phone is locked. Your map loads the saved path automatically.</p>
-      <ol className="setup-steps">
+      {status?.canConfigure && <><ol className="setup-steps">
         <li>Install <a href="https://apps.apple.com/sg/app/owntracks/id692424691" target="_blank" rel="noreferrer">OwnTracks</a> from the App Store.</li>
         <li>In OwnTracks Settings, choose <strong>HTTP</strong> mode and enter the connection settings below. URL and file imports can stay disabled.</li>
         <li>Allow <strong>Always</strong> location access and enable <strong>Precise Location</strong> for OwnTracks.</li>
         <li>In OwnTracks, select <strong>Move</strong> mode to record, or <strong>Quiet</strong> mode to stop.</li>
       </ol>
       <div className="manual-setup-entry"><p>Your private backend is already set up for this map.</p><button type="button" className="button record-button" disabled={!status?.configured} aria-expanded={manual} onClick={() => setManual(!manual)}>{manual ? 'Hide connection settings' : 'Show connection settings'}</button>{manual && <ManualTrackerSetup/>}</div>
-      <p className="tracker-note">Leave OwnTracks running in the background; don’t swipe it away. It queues updates without internet and uploads them when the connection returns. Move mode uses extra battery.</p>
+      <p className="tracker-note">Leave OwnTracks running in the background; don’t swipe it away. It queues updates without internet and uploads them when the connection returns. Move mode uses extra battery.</p></>}
       <p className={`tracker-connection ${error || syncError ? 'has-error' : ''}`} role="status">
         {error || syncError || (!status ? 'Checking connection…' : !status.configured ? 'Server connection is not configured yet.' : count || status.count ? `Connected · ${Math.max(count,status.count)} locations received` : 'Ready · waiting for your first location')}
       </p>
@@ -60,7 +60,7 @@ function TrackerSetup({ onClose, count, syncError }) {
   </div>;
 }
 function App() {
-  const [regionId, setRegionId] = useState(() => initialRegion({ getItem: key => localStorage.getItem(key) }));
+  const [regionId, setRegionId] = useState(() => initialRegion({ getItem: key => localStorage.getItem(key) || 'all' }));
   const [viewRequest, setViewRequest] = useState(0);
   const region = regionById(regionId);
   useEffect(() => {
@@ -113,8 +113,9 @@ function App() {
       } catch (error) { if (active && error.name !== 'AbortError') { setSyncTimeConfirmed(false); setSyncError(navigator.onLine ? error.message : 'Offline · showing your saved path'); } }
       finally { working = false; }
     };
-    Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints'), getAll('importedPoints')]).then(([routes, photos, cached, imported]) => {
+    Promise.all([getAll('sessions'), getAll('memories'), getAll('trackerPoints'), getAll('importedPoints')]).then(([routes, photos, storedPoints, imported]) => {
       if (!active) return;
+      const cached = storedPoints.filter(point => point.device === 'iPhone 14 Pro Max');
       setLegacySessions(routes); setMemories(photos); setImportedPoints(imported);
       pointCache.current = new Map(cached.map(point => [point.id, point]));
       cursor.current = cached.reduce((maximum, point) => Math.max(maximum, point.sequence), 0);

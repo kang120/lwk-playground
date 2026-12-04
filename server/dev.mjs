@@ -8,7 +8,7 @@ import { localDatabase } from './local-db.mjs';
 const preview = process.argv.includes('--preview');
 const portIndex = process.argv.indexOf('--port');
 const port = portIndex >= 0 ? Number(process.argv[portIndex + 1]) : 5173;
-const env = { DB: localDatabase('.sites-runtime/iceland.sqlite'), OWNTRACKS_SERVICE_TOKEN: randomBytes(32).toString('base64url') };
+const env = { DB: localDatabase('.sites-runtime/iceland.sqlite'), OWNTRACKS_SERVICE_TOKEN: randomBytes(32).toString('base64url'), TRACKER_OWNER_ID: 'local-preview-owner' };
 const vite = preview ? null : await (await import('vite')).createServer({ server: { middlewareMode: true }, appType: 'spa' });
 const types = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml' };
 const server = httpServer(async (req, res) => {

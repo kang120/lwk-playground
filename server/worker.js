@@ -1,4 +1,6 @@
 ﻿const encoder = new TextEncoder();
+const publicDeviceId = '99DEF30C-4EFE-4A46-8123-1CE805739070';
+const publicDeviceLabel = 'iPhone 14 Pro Max';
 export class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -42,10 +44,8 @@ async function requireTracker(request, env) {
   const expected = 'iceland:' + await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN);
   if (!await equalSecret(credentials, expected)) throw new HttpError(401, 'Tracker authentication failed.');
 }
-function requireVisitor(request) {
-  // Sites verifies this header and enforces the project's owner-only audience.
-  // Service requests have no visitor identity and cannot read routes or download setup files.
-  if (!request.headers.get('oai-authenticated-user-id')) throw new HttpError(401, 'Sign in to open your Iceland map.');
+function isTrackerOwner(request, env) {
+  return Boolean(env.TRACKER_OWNER_ID && request.headers.get('oai-authenticated-user-id') === env.TRACKER_OWNER_ID);
 }
 async function readJson(request) {
   const limit = 64 * 1024;
@@ -106,17 +106,17 @@ export async function handleApi(request, env) {
     ).bind(point.id, point.device, point.observed_at, point.latitude, point.longitude, point.accuracy, point.received_at)));
     return json([]);
   }
-  requireVisitor(request);
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
   if (url.pathname === '/api/tracker/config' || url.pathname === '/api/tracker/settings') {
+    if (!isTrackerOwner(request, env)) throw new HttpError(401, 'Tracker setup is available to the site owner.');
     const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN);
     return json(config, 200, url.pathname === '/api/tracker/config'
       ? { 'Content-Disposition': 'attachment; filename="Iceland-iPhone.otrc"', 'Content-Type': 'application/json; charset=utf-8' }
       : {});
   }
   if (url.pathname === '/api/tracker/status') {
-    const status = await database(env).prepare('SELECT COUNT(*) AS count, MAX(observed_at) AS latest, MAX(received_at) AS received FROM tracker_points').first();
-    return json({ configured: !!env.OWNTRACKS_SERVICE_TOKEN, count: status.count, latest: status.latest, received: status.received });
+    const status = await database(env).prepare('SELECT COUNT(*) AS count, MAX(observed_at) AS latest, MAX(received_at) AS received FROM tracker_points WHERE device = ?').bind(publicDeviceId).first();
+    return json({ canConfigure: isTrackerOwner(request, env), configured: !!env.OWNTRACKS_SERVICE_TOKEN, count: status.count, latest: status.latest, received: status.received });
   }
   if (url.pathname === '/api/tracker/points') {
     const value = url.searchParams.get('after') || '0';
@@ -124,11 +124,11 @@ export async function handleApi(request, env) {
     const after = Number(value);
     if (!Number.isSafeInteger(after)) throw new HttpError(400, 'Invalid route cursor.');
     const { results } = await database(env).prepare(
-      'SELECT sequence,id,device,observed_at,latitude,longitude,accuracy,received_at FROM tracker_points WHERE sequence > ? ORDER BY sequence LIMIT 2001'
-    ).bind(after).all();
+      'SELECT sequence,id,observed_at,latitude,longitude,accuracy,received_at FROM tracker_points WHERE device = ? AND sequence > ? ORDER BY sequence LIMIT 2001'
+    ).bind(publicDeviceId, after).all();
     const rows = results.slice(0, 2000);
     return json({ points: rows.map(row => ({
-      id: row.id, sequence: row.sequence, device: row.device,
+      id: row.id, sequence: row.sequence, device: publicDeviceLabel,
       lat: row.latitude, lng: row.longitude, accuracy: row.accuracy,
       timestamp: new Date(row.observed_at * 1000).toISOString(), receivedAt: new Date(row.received_at * 1000).toISOString(),
     })), next: rows.at(-1)?.sequence ?? after, hasMore: results.length > 2000 });
@@ -140,7 +140,6 @@ export default {
     try {
       const pathname = new URL(request.url).pathname;
       if (pathname.startsWith('/api/')) return await handleApi(request, env);
-      requireVisitor(request);
       // Replaced at build time with a map of the compiled web app's static files.
       const file = ICELAND_ASSETS[pathname === '/' ? '/index.html' : pathname];
       if (!file || !['GET','HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
