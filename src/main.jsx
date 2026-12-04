@@ -78,7 +78,7 @@ function SiteNavigation({ page }) {
     </button>
     <nav id="site-sections" className="site-navigation-panel" aria-label="Site sections" hidden={!open}>
       <a className="site-tile site-tile-trip" href="#trip" aria-current={page === 'trip' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="map" size={23}/></span><span>Trip</span></a>
-      <a className="site-tile site-tile-resume" href="#resume" aria-current={page === 'resume' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="document" size={23}/></span><span>Resume</span></a>
+      <a className="site-tile site-tile-portfolio" href="#portfolio" aria-current={page === 'portfolio' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="document" size={23}/></span><span>Portfolio</span></a>
     </nav>
   </div>;
 }
@@ -214,10 +214,10 @@ function TripPage() {
     }}/>}
   </div>;
 }
-function ResumePage() {
+function PortfolioPage() {
   return <div className="app">
-    <header className="header resume-header">
-      <SiteNavigation page="resume"/>
+    <header className="header portfolio-header">
+      <SiteNavigation page="portfolio"/>
       <ThemeToggle/>
     </header>
     <Portfolio/>
@@ -231,7 +231,7 @@ function App() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
-  return hash === '#resume' ? <ResumePage/> : <TripPage/>;
+  return hash === '#portfolio' || hash === '#resume' ? <PortfolioPage/> : <TripPage/>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

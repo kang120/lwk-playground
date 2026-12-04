@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import profilePhoto from './portfolio-profile.jpg';
 import './portfolio.css';
 
 const linkedin = 'https://www.linkedin.com/in/weikang120/';
@@ -61,7 +62,7 @@ export default function Portfolio() {
             <a className="portfolio-link" href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
           </div>
         </div>
-        <div className="portfolio-monogram" aria-hidden="true"><span>WK</span></div>
+        <div className="portfolio-portrait"><img src={profilePhoto} alt="Lee Wei Kang" width="562" height="1000"/></div>
       </section>
 
       <section className="portfolio-section" aria-labelledby="portfolio-work">

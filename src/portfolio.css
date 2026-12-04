@@ -47,21 +47,17 @@
 .portfolio-primary:hover { background: #b9fff0; }
 .portfolio-link { background: #a3baff0d; color: #f8faff; }
 .portfolio-link:hover { background: #a3baff24; }
-.portfolio-monogram {
+.portfolio-portrait {
   position: relative;
-  display: grid;
-  place-items: center;
+  padding: 4px;
   width: min(100%, 305px);
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 5;
   justify-self: center;
-  border: 1px solid #a6ceff6b;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 28%, #8aefee65, #653f9055 62%, #f195ce59);
-  box-shadow: 0 0 70px #e5a8ff40, inset 0 0 42px #e2a1ff38;
+  border-radius: 28px;
+  background: linear-gradient(150deg, #a1ffe8, #b2a0ff 54%, #f39bc9);
+  box-shadow: 0 0 60px #e5a8ff45, 0 18px 44px #080b2470;
 }
-.portfolio-monogram::before, .portfolio-monogram::after { content: ""; position: absolute; inset: 10%; border: 1px solid #b1d2ff55; border-radius: 50%; }
-.portfolio-monogram::after { inset: -9%; border-style: dashed; transform: scaleY(.48) rotate(-36deg); }
-.portfolio-monogram span { color: #fbebff; font-size: clamp(2.2rem, 6.5vw, 6rem); font-weight: 700; letter-spacing: -.1em; text-shadow: 0 0 32px #e3a0f5; }
+.portfolio-portrait img { display: block; width: 100%; height: 100%; border-radius: 24px; object-fit: cover; object-position: center 64%; }
 
 .portfolio-section { margin-top: clamp(42px, 7vw, 88px); }
 .portfolio-section h2 { margin: 0 0 22px; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.065em; }
@@ -110,7 +106,7 @@
 @media (max-width: 720px) {
   .portfolio-hero { grid-template-columns: 1fr; gap: 32px; }
   .portfolio-hero h1 { max-width: 10ch; }
-  .portfolio-monogram { width: min(57%, 170px); justify-self: end; margin: 0 9px 4px 0; }
+  .portfolio-portrait { width: min(74%, 235px); justify-self: start; }
   .portfolio-projects, .portfolio-details, .portfolio-job { grid-template-columns: 1fr; }
   .portfolio-details { gap: 0; }
 }
