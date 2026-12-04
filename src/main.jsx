@@ -11,7 +11,7 @@ import { latestReceivedAt } from './location-sync.js';
 import { MAP_VIEWS, initialRegion, inRegion, regionById, regionForLocation, sessionsInRegion } from './regions.js';
 import ManualTrackerSetup from './ManualTrackerSetup.jsx';
 import BackupDialog from './BackupDialog.jsx';
-import ItineraryDialog from './ItineraryDialog.jsx';
+import { ItineraryLauncher } from './ItineraryDialog.jsx';
 import PhotoViewer from './PhotoViewer.jsx';
 import { photosStillOnPins } from './photo-viewer.js';
 import { deletePhotoFromPin, getAll, saveTrackerPoints } from './db.js';
@@ -101,7 +101,6 @@ function TripPage() {
   const [message, setMessage] = useState(null), [setup, setSetup] = useState(false);
   const [backup, setBackup] = useState(false);
   const [showPhotoPins, setShowPhotoPins] = useState(() => { try { return localStorage.getItem('iceland-map-photo-pins') !== 'hidden'; } catch { return true; } });
-  const [planOpen, setPlanOpen] = useState(false);
   const [gallery, setGallery] = useState(null);
   const selectedPhotos = useMemo(() => gallery ? photosStillOnPins(gallery.photos, memories) : [], [gallery, memories]);
   useEffect(() => { if (gallery && !selectedPhotos.length) setGallery(null); }, [gallery, selectedPhotos]);
@@ -194,7 +193,7 @@ function TripPage() {
     </nav>
     <main className="map-area">
       <TripMap region={region} viewRequest={viewRequest} sessions={visibleSessions} memories={visibleMemories} showPhotoPins={showPhotoPins} dataReady={ready && (synced || !!syncError)} currentLocation={currentLocation} mapRef={mapRef} onOpenPhotos={setGallery} onError={text => setMessage(previous => previous || { text, error:false })}/>
-      <button type="button" className="button record-button itinerary-open" aria-haspopup="dialog" aria-expanded={planOpen} onClick={() => setPlanOpen(true)}><Icon name="calendar" size={18}/>Today's plan</button>
+      {region.id === 'iceland' && <ItineraryLauncher/>}
       <button type="button" className="button record-button photo-pins-toggle" aria-pressed={showPhotoPins} onClick={() => setShowPhotoPins(previous => { const next = !previous; try { localStorage.setItem('iceland-map-photo-pins', next ? 'shown' : 'hidden'); } catch {} return next; })}><Icon name="camera" size={18}/>{showPhotoPins ? 'Hide photo pins' : 'Show photo pins'}</button>
       {!photoTotal && !visiblePointTotal && <div className="map-hint"><Icon name="pin" size={19}/><span>{points.length || importedPoints.length || legacySessions.length || memories.length ? `Your ${region.name} path and memories will appear here.` : 'Connect OwnTracks to record your path in the background.'}</span></div>}
       {message && <div className={`message ${message.error?'error':''}`} role={message.error?'alert':'status'}><span>{message.text}</span><button aria-label="Dismiss message" onClick={() => setMessage(null)}><Icon name="close" size={16}/></button></div>}
@@ -207,7 +206,6 @@ function TripPage() {
       if (region.id === 'all') setViewRequest(previous => previous + 1);
     }}/>}
     {setup && <TrackerSetup onClose={() => setSetup(false)} count={points.length} syncError={syncError}/>}
-    {planOpen && <ItineraryDialog onClose={() => setPlanOpen(false)}/>}
     {gallery && selectedPhotos.length > 0 && <PhotoViewer photos={selectedPhotos} opener={gallery.opener} justAdded={gallery.justAdded} onClose={() => setGallery(null)} onDelete={async entry => {
       setMemories(await deletePhotoFromPin(entry.memoryId, entry.photoId));
       showMessage('Memory deleted from this pin on this device.');

@@ -5,6 +5,14 @@ import { ItineraryScene, ItineraryPhotoCredits } from './ItineraryScene.jsx';
 import { itineraryImages, itineraryDayImages } from './itinerary-images.js';
 import { dayRouteLink, icelandDateKey, itinerary, itineraryDateLabel, itineraryDayIndex, stopMapLink, stopReferenceLinks } from './itinerary.js';
 
+export function ItineraryLauncher() {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className="button record-button itinerary-open" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="calendar" size={18}/>Itinerary</button>
+    {open && <ItineraryDialog onClose={() => setOpen(false)}/>}
+  </>;
+}
+
 function PlanStop({ stop, number }) {
   const map = stopMapLink(stop), links = stopReferenceLinks(stop);
   const scene = itineraryImages[stop.id];
