@@ -9,7 +9,7 @@ import { MAP_ATTRIBUTION, MAP_STYLES, basemapTheme, watchBasemapTheme } from './
 import { bindPhotoViewer, PHOTO_MARKER_OPTIONS } from './photo-viewer.js';
 import { groupPhotoPins } from './photo-pins.js';
 import { inRegion } from './regions.js';
-import { flightRoute } from './flight-route.js';
+import { flightAirports, flightLegs } from './flight-route.js';
 import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from './map-view.js';
 setWorkerUrl(workerUrl);
 
@@ -78,7 +78,7 @@ export default function TripMap({ region, viewRequest, sessions, memories, showP
     if (!map) return;
     if (region.id === 'all') {
       const extent = fullPathBounds(latestData.current.sessions, latestData.current.memories);
-      const overview = L.latLngBounds(flightRoute);
+      const overview = L.latLngBounds(flightLegs.flat());
       if (extent) overview.extend(L.latLngBounds(extent));
       focusAllLocations(map, overview);
       return;
@@ -93,16 +93,22 @@ export default function TripMap({ region, viewRequest, sessions, memories, showP
   useEffect(() => {
     if (region.id !== 'all') return;
     const map = mapRef.current;
-    const label = 'Singapore to Iceland · schematic flight route';
     const flight = L.layerGroup().addTo(map);
-    L.polyline(flightRoute, { color: 'var(--location)', weight: 3, dashArray: '7 7', interactive: false }).addTo(flight);
-    L.marker(flightRoute[32], {
-      title: label, alt: label,
-      icon: L.divIcon({
-        className: 'flight-marker', iconSize: [34, 34], iconAnchor: [17, 17],
-        html: '<span aria-hidden="true">✈</span>',
-      }),
-    }).addTo(flight).bindPopup(label);
+    L.polyline(flightLegs, { color: 'var(--location)', weight: 3, dashArray: '7 7', interactive: false }).addTo(flight);
+    for (const [index, leg] of flightLegs.entries()) {
+      const label = `${flightAirports[index].code} to ${flightAirports[index + 1].code} · schematic flight route`;
+      L.marker(leg[Math.floor(leg.length / 2)], {
+        title: label, alt: label,
+        icon: L.divIcon({
+          className: 'flight-marker', iconSize: [34, 34], iconAnchor: [17, 17],
+          html: '<span aria-hidden="true">✈</span>',
+        }),
+      }).addTo(flight).bindPopup(label);
+    }
+    for (const { code, name, position } of flightAirports) {
+      L.circleMarker(position, { radius: 5, color: 'var(--location)', fillColor: 'var(--surface)', weight: 2, fillOpacity: 1 })
+        .addTo(flight).bindTooltip(code, { permanent: true, direction: 'right' }).bindPopup(name);
+    }
     return () => map.removeLayer(flight);
   }, [region]);
   useEffect(() => {
