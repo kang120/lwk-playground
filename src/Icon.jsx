@@ -1,6 +1,9 @@
 import React from 'react';
 export default function Icon({ name, size = 19 }) {
   const paths = {
+    grid: <g fill="currentColor" stroke="none">{[5, 12, 19].flatMap(y =>
+      [5, 12, 19].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8"/>)
+    )}</g>,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2"/></>,
     chevron: <path d="m7 10 5 5 5-5"/>,
     share: <><path d="M12 15V3m-4 4 4-4 4 4M5 11v10h14V11"/></>,

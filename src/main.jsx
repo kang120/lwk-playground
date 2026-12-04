@@ -59,7 +59,30 @@ function TrackerSetup({ onClose, count, syncError }) {
     </section>
   </div>;
 }
-function App() {
+function SiteNavigation({ page }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  return <div className="site-navigation" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={event => {
+    if (event.key === 'Escape' && open) {
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current.focus();
+    }
+  }}>
+    <button type="button" className="site-navigation-toggle" ref={trigger} aria-label="Site navigation"
+      aria-expanded={open} aria-controls="site-sections" onClick={() => setOpen(!open)}>
+      <Icon name="grid" size={20}/>
+    </button>
+    <nav id="site-sections" className="site-navigation-panel" aria-label="Site sections" hidden={!open}>
+      <a href="#trip" aria-current={page === 'trip' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}>Trip</a>
+      <a href="#resume" aria-current={page === 'resume' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}>Resume</a>
+    </nav>
+  </div>;
+}
+
+function TripPage() {
   const [regionId, setRegionId] = useState(() => initialRegion({ getItem: key => localStorage.getItem(key) || 'all' }));
   const [viewRequest, setViewRequest] = useState(0);
   const region = regionById(regionId);
@@ -149,9 +172,12 @@ function App() {
   };
   return <div className="app">
     <header className="header">
-      <button className="brand" title={`Show ${region.name}`} onClick={() => selectRegion(region.id)}>
-        <span className="brand-icon"><Icon name="mountain" size={25}/></span><span className="brand-copy">My trip map<span className="brand-subtitle">Travel journal</span></span>
-      </button>
+      <div className="header-start">
+        <SiteNavigation page="trip"/>
+        <button className="brand" title={`Show ${region.name}`} onClick={() => selectRegion(region.id)}>
+          <span className="brand-icon"><Icon name="mountain" size={25}/></span><span className="brand-copy">My trip map<span className="brand-subtitle">Travel journal</span></span>
+        </button>
+      </div>
       <ThemeToggle/>
       <div className="actions">
         <button className="button record-button backup-button" aria-label="Backup and transfer" disabled={!ready || savingPhoto} onClick={() => setBackup(true)}><Icon name="archive" size={18}/><span>Backup</span></button>
@@ -187,5 +213,29 @@ function App() {
     }}/>}
   </div>;
 }
+function ResumePage() {
+  useEffect(() => { document.title = 'Resume'; }, []);
+  return <div className="app">
+    <header className="header resume-header">
+      <SiteNavigation page="resume"/>
+      <ThemeToggle/>
+    </header>
+    <main className="resume-page">
+      <h1>Resume</h1>
+      <p>Resume unavailable.</p>
+    </main>
+  </div>;
+}
+
+function App() {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const update = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+  return hash === '#resume' ? <ResumePage/> : <TripPage/>;
+}
+
 createRoot(document.getElementById('root')).render(<App/>);
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
