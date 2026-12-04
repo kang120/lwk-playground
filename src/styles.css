@@ -92,9 +92,6 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .site-navigation-panel a:hover { background: var(--surface-hover); }
 .site-navigation-panel a[aria-current='page'] { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
 .resume-header { display: flex; justify-content: space-between; }
-.resume-page { width: min(100%, 760px); margin-inline: auto; padding: clamp(28px, 6vw, 72px) 24px; }
-.resume-page h1 { margin: 0 0 12px; }
-.resume-page p { color: var(--text-secondary); }
 .flight-marker { display: grid; place-items: center; border: 2px solid var(--location); border-radius: 50%; background: var(--surface-raised); color: var(--location); font-size: 23px; line-height: 1; box-shadow: var(--shadow); }
 .flight-marker span { transform: rotate(-95deg); }
 .actions { display: flex; align-items: center; gap: 9px; padding-left: 18px; border-left: 1px solid var(--border); }

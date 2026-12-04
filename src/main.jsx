@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import TripMap from './Map.jsx';
 import Icon, { CountryFlag } from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import Portfolio from './Portfolio.jsx';
 import LastLocationSync from './LastLocationSync.jsx';
 import { combineRecordedPoints } from './import-locations.js';
 import { latestReceivedAt } from './location-sync.js';
@@ -214,16 +215,12 @@ function TripPage() {
   </div>;
 }
 function ResumePage() {
-  useEffect(() => { document.title = 'Resume'; }, []);
   return <div className="app">
     <header className="header resume-header">
       <SiteNavigation page="resume"/>
       <ThemeToggle/>
     </header>
-    <main className="resume-page">
-      <h1>Resume</h1>
-      <p>Resume unavailable.</p>
-    </main>
+    <Portfolio/>
   </div>;
 }
 

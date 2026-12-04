@@ -8,3 +8,4 @@ ios/
 
 # Keep the original trip workbook local; ship only the extracted initial plan.
 /Iceland Itinerary.xlsx
+/Resume.pdf
