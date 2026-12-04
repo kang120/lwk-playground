@@ -1,6 +1,7 @@
 import React from 'react';
 export default function Icon({ name, size = 19 }) {
   const paths = {
+    exchange: <path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/>,
     globe: <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,
     grid: <g fill="currentColor" stroke="none">{[5, 12, 19].flatMap(y =>
       [5, 12, 19].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8"/>)

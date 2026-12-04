@@ -4,6 +4,7 @@ import TripMap from './Map.jsx';
 import Icon, { CountryFlag } from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import Portfolio from './Portfolio.jsx';
+import Exchange from './Exchange.jsx';
 import LastLocationSync from './LastLocationSync.jsx';
 import { combineRecordedPoints } from './import-locations.js';
 import { latestReceivedAt } from './location-sync.js';
@@ -79,6 +80,7 @@ function SiteNavigation({ page }) {
     <nav id="site-sections" className="site-navigation-panel" aria-label="Site sections" hidden={!open}>
       <a className="site-tile site-tile-trip" href="#trip" aria-current={page === 'trip' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="map" size={23}/></span><span>Trip</span></a>
       <a className="site-tile site-tile-portfolio" href="#portfolio" aria-current={page === 'portfolio' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="document" size={23}/></span><span>Portfolio</span></a>
+      <a className="site-tile site-tile-exchange" href="#exchange" aria-current={page === 'exchange' ? 'page' : undefined} onClick={() => { setOpen(false); trigger.current.focus(); }}><span className="site-tile-icon"><Icon name="exchange" size={23}/></span><span>Exchange</span></a>
     </nav>
   </div>;
 }
@@ -212,16 +214,16 @@ function TripPage() {
     }}/>}
   </div>;
 }
-function PortfolioPage() {
+function SectionPage({ page, title, children }) {
   return <div className="app">
-    <header className="header portfolio-header">
+    <header className="header section-header">
       <div className="header-start">
-        <SiteNavigation page="portfolio"/>
-        <span className="page-title">Portfolio</span>
+        <SiteNavigation page={page}/>
+        <span className="page-title">{title}</span>
       </div>
       <ThemeToggle/>
     </header>
-    <Portfolio/>
+    {children}
   </div>;
 }
 
@@ -232,7 +234,9 @@ function App() {
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
   }, []);
-  return hash === '#portfolio' || hash === '#resume' ? <PortfolioPage/> : <TripPage/>;
+  if (hash === '#exchange') return <SectionPage page="exchange" title="Exchange"><Exchange/></SectionPage>;
+  if (hash === '#portfolio' || hash === '#resume') return <SectionPage page="portfolio" title="Portfolio"><Portfolio/></SectionPage>;
+  return <TripPage/>;
 }
 
 createRoot(document.getElementById('root')).render(<App/>);

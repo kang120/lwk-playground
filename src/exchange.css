@@ -1,0 +1,50 @@
+.exchange-page { flex: 1; min-height: 0; overflow: auto; background: var(--page-glow), var(--page); }
+.exchange-shell { width: min(100%, 1100px); margin: 0 auto; padding: clamp(16px, 4vw, 48px); }
+.exchange-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 4vw, 44px);
+  padding: clamp(22px, 5vw, 56px);
+  border: 1px solid #9b83d480;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 5% 100%, #1a8c9b55, transparent 58%), linear-gradient(125deg, #102a3e, #292052 58%, #492041);
+  color: #fff;
+  box-shadow: var(--shadow-popover);
+}
+.exchange-hero h1 { margin: 0 0 12px; font-size: clamp(2.3rem, 7vw, 4.6rem); line-height: 1; letter-spacing: -.075em; }
+.exchange-hero p { margin: 8px 0; color: #e0d9ef; line-height: 1.5; }
+.exchange-hero .exchange-rate { color: #aefff1; font-size: clamp(1.1rem, 3vw, 1.65rem); font-weight: 700; font-variant-numeric: tabular-nums; }
+.exchange-cimb { display: inline-flex; align-items: center; min-height: 44px; margin-top: 14px; padding: 9px 14px; border: 1px solid #efc9f4; border-radius: 9px; background: var(--pink-gradient); color: #251737; font-weight: 700; text-decoration: none; }
+.exchange-cimb:hover { background: #f3d6fb; }
+.exchange-converter { display: grid; gap: 8px; padding: clamp(16px, 3vw, 26px); border: 1px solid #e3d2ff52; border-radius: 16px; background: #14132c67; }
+.exchange-converter label { font-weight: 650; }
+.exchange-converter input { width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid #dcc9ff80; border-radius: 8px; background: #211b3c; color: #fff; }
+.exchange-converter p { margin: 8px 0 0; }
+.exchange-converter output { font-size: clamp(1.5rem, 4vw, 2.3rem); font-weight: 750; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.exchange-history { margin-top: 22px; padding: clamp(16px, 4vw, 32px); border: 1px solid var(--border); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.exchange-chart-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.exchange-chart-header h2 { margin: 0; font-size: clamp(1.35rem, 4vw, 2.1rem); letter-spacing: -.035em; }
+.exchange-chart-header p, .exchange-source { margin: 6px 0 0; color: var(--text-secondary); line-height: 1.5; font-size: .875rem; }
+.exchange-ranges { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.exchange-ranges button, .exchange-error button { min-height: 38px; border: 0; border-radius: 7px; padding: 6px 10px; background: transparent; color: var(--text); font-weight: 650; }
+.exchange-ranges button:hover, .exchange-error button:hover { background: var(--surface-hover); }
+.exchange-ranges button[aria-pressed='true'] { background: var(--selection); color: var(--accent-text); }
+.exchange-reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin: 22px 0 12px; }
+.exchange-reading strong { color: var(--accent-text); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.exchange-reading span, .exchange-axis, .exchange-chart-dates { color: var(--muted); font-size: .875rem; }
+.exchange-plot { --plot-height: clamp(150px, 24vw, 240px); display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px; }
+.exchange-axis { display: flex; flex-direction: column; justify-content: space-between; height: var(--plot-height); font-variant-numeric: tabular-nums; }
+.exchange-plot svg { display: block; width: 100%; height: var(--plot-height); overflow: visible; }
+.exchange-chart-grid { fill: none; stroke: var(--border); stroke-dasharray: 3 4; }
+.exchange-chart-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; }
+.exchange-chart-cursor { stroke: var(--border-strong); stroke-dasharray: 3 4; }
+.exchange-chart-point { stroke: var(--accent-text); stroke-width: 8; stroke-linecap: round; }
+.exchange-chart-dates { display: flex; justify-content: space-between; margin-top: 5px; gap: 10px; }
+.exchange-scrub { display: flex; align-items: center; gap: 10px; margin: 17px 0; font-size: .875rem; }
+.exchange-scrub input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.exchange-source a { color: var(--accent-text); text-underline-offset: 3px; }
+.exchange-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0; padding: 8px 12px; border-radius: 9px; color: var(--error); background: var(--error-soft); }
+@media (max-width: 650px) {
+  .exchange-hero { grid-template-columns: 1fr; }
+}

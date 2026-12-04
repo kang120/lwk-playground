@@ -88,6 +88,27 @@ function database(env) {
   if (!env.DB) throw new HttpError(503, 'Route storage is unavailable. Please try again later.');
   return env.DB;
 }
+async function exchangeHistory() {
+  const today = new Date();
+  const from = new Date(today.getTime() - 366 * 86400000).toISOString().slice(0, 10);
+  const to = today.toISOString().slice(0, 10);
+  const source = new URL('https://api.frankfurter.dev/v2/rates');
+  source.search = new URLSearchParams({ base: 'SGD', quotes: 'MYR', providers: 'MAS', from, to });
+  const response = await fetch(source, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new HttpError(503, 'The exchange-rate source is temporarily unavailable.');
+  const rows = await response.json();
+  const rates = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row?.base === 'SGD' && row.quote === 'MYR' && /^\d{4}-\d{2}-\d{2}$/.test(row.date)
+      && row.date >= from && row.date <= to && Number.isFinite(row.rate) && row.rate > 0) {
+      rates.set(row.date, row.rate);
+    }
+  }
+  if (!rates.size) throw new HttpError(503, 'The exchange-rate source returned no usable rates.');
+  return json({ history: Array.from(rates, ([date, rate]) => ({ date, rate })).sort((a, b) => a.date.localeCompare(b.date)) },
+    200, { 'Cache-Control': 'public, max-age=300' });
+}
+
 export async function handleApi(request, env) {
   const url = new URL(request.url);
   if (url.pathname === '/api/owntracks') {
@@ -107,6 +128,7 @@ export async function handleApi(request, env) {
     return json([]);
   }
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
+  if (url.pathname === '/api/exchange/sgd-myr') return exchangeHistory();
   if (url.pathname === '/api/tracker/config' || url.pathname === '/api/tracker/settings') {
     if (!isTrackerOwner(request, env)) throw new HttpError(401, 'Tracker setup is available to the site owner.');
     const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN);
