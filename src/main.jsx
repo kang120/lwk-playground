@@ -88,7 +88,7 @@ function TripPage() {
   const [viewRequest, setViewRequest] = useState(0);
   const region = regionById(regionId);
   useEffect(() => {
-    document.title = region.name + ' - My trip map';
+    document.title = region.name + ' | My Trip';
     try { localStorage.setItem('iceland-map-region', region.id); } catch {}
   }, [region]);
   const selectRegion = id => { setRegionId(id); setViewRequest(previous => previous + 1); };
@@ -175,9 +175,7 @@ function TripPage() {
     <header className="header">
       <div className="header-start">
         <SiteNavigation page="trip"/>
-        <button className="brand" title={`Show ${region.name}`} onClick={() => selectRegion(region.id)}>
-          <span className="brand-icon"><Icon name="mountain" size={25}/></span><span className="brand-copy">My trip map<span className="brand-subtitle">Travel journal</span></span>
-        </button>
+        <h1 className="page-title">My Trip</h1>
       </div>
       <ThemeToggle/>
       <div className="actions">
@@ -217,7 +215,10 @@ function TripPage() {
 function PortfolioPage() {
   return <div className="app">
     <header className="header portfolio-header">
-      <SiteNavigation page="portfolio"/>
+      <div className="header-start">
+        <SiteNavigation page="portfolio"/>
+        <span className="page-title">Portfolio</span>
+      </div>
       <ThemeToggle/>
     </header>
     <Portfolio/>
