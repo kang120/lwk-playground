@@ -59,12 +59,13 @@ test('the Singapore to Iceland flight fixes are hidden without discarding local 
   const outbound = { ...marinaBay, timestamp: '2026-11-19T12:00:00Z' };
   const transit = { lat: 31, lng: 73, timestamp: '2026-11-19T17:00:00Z' };
   const offshore = { lat: 63.87, lng: -22.1, timestamp: '2026-11-20T13:00:00Z' };
+  const southCoastFlight = { lat: 63.32, lng: -19.83, timestamp: '2026-11-20T13:03:00Z' };
   const arrival = { lat: 63.99, lng: -22.62, timestamp: '2026-11-20T14:00:00Z' };
   const coastalVisit = { ...offshore, timestamp: '2026-11-21T13:00:00Z' };
-  const sessions = [{ id: 'trip', points: [outbound, transit, offshore, arrival, coastalVisit] }];
+  const sessions = [{ id: 'trip', points: [outbound, transit, offshore, southCoastFlight, arrival, coastalVisit] }];
   assert.deepEqual(sessionsInRegion(sessions, ALL_LOCATIONS).map(({ points }) => points), [[outbound], [arrival, coastalVisit]]);
   assert.deepEqual(sessionsInRegion(sessions, iceland).flatMap(({ points }) => points), [arrival, coastalVisit]);
-  assert.equal(sessions[0].points.length, 5);
+  assert.equal(sessions[0].points.length, 6);
 });
 
 function mapState() {

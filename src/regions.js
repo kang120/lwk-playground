@@ -21,7 +21,10 @@ function isSingaporeIcelandTransit(point) {
   if (day !== '2026-11-19' && day !== '2026-11-20') return false;
   const offshoreApproach = point.lat >= 63.25 && point.lat < 63.95
     && point.lng >= -22.25 && point.lng < -21.4;
-  return offshoreApproach || !regionForLocation(point);
+  // Part of the November 20 flight falls inside the Iceland map's rectangular bounds.
+  const southCoastFlight = day === '2026-11-20' && point.lat >= 63.25 && point.lat < 63.40
+    && point.lng >= -20.06 && point.lng <= -19.55;
+  return offshoreApproach || southCoastFlight || !regionForLocation(point);
 }
 
 export function sessionsInRegion(sessions, region) {

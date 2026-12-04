@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import TripMap from './Map.jsx';
-import Icon from './Icon.jsx';
+import Icon, { CountryFlag } from './Icon.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import LastLocationSync from './LastLocationSync.jsx';
 import { combineRecordedPoints } from './import-locations.js';
@@ -188,7 +188,7 @@ function TripPage() {
     </header>
     <nav className="country-navigation" aria-label="Choose map view">
       <span className="navigation-label"><Icon name="map" size={18}/>Map view</span>
-      <div className="country-tabs">{MAP_VIEWS.map(view => <button type="button" key={view.id} aria-pressed={view.id === region.id} onClick={() => selectRegion(view.id)}>{view.name}</button>)}</div>
+      <div className="country-tabs">{MAP_VIEWS.map(view => <button type="button" key={view.id} aria-pressed={view.id === region.id} onClick={() => selectRegion(view.id)}>{view.id === 'all' ? <Icon name="globe" size={16}/> : <CountryFlag country={view.id}/>}<span>{view.name}</span></button>)}</div>
       <span className="navigation-note">Routes & photo pins</span>
     </nav>
     <main className="map-area">

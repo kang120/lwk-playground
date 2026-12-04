@@ -1,6 +1,7 @@
 import React from 'react';
 export default function Icon({ name, size = 19 }) {
   const paths = {
+    globe: <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,
     grid: <g fill="currentColor" stroke="none">{[5, 12, 19].flatMap(y =>
       [5, 12, 19].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8"/>)
     )}</g>,
@@ -23,4 +24,21 @@ export default function Icon({ name, size = 19 }) {
     pin: <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+export function CountryFlag({ country }) {
+  if (country === 'iceland') return <svg className="country-flag" width="20" height="14" viewBox="0 0 25 18" aria-hidden="true">
+    <path fill="#02529c" d="M0 0h25v18H0z"/>
+    <path fill="#fff" d="M7 0h4v18H7zM0 7h25v4H0z"/>
+    <path fill="#dc1e35" d="M8 0h2v18H8zM0 8h25v2H0z"/>
+  </svg>;
+  return <svg className="country-flag" width="20" height="14" viewBox="0 0 30 20" aria-hidden="true">
+    <path fill="#fff" d="M0 0h30v20H0z"/>
+    <path fill="#ef3340" d="M0 0h30v10H0z"/>
+    <circle fill="#fff" cx="6.5" cy="5" r="3.8"/>
+    <circle fill="#ef3340" cx="8" cy="5" r="3.65"/>
+    {[[10.1, 2.25], [12.5, 4], [11.6, 6.8], [8.65, 6.8], [7.75, 4]].map(([x, y]) =>
+      <path key={x} transform={`translate(${x} ${y})`} fill="#fff" d="M0-1.15l.27.79h.83l-.67.49.25.8L0 .45l-.68.48.25-.8-.67-.49h.83z"/>
+    )}
+  </svg>;
 }

@@ -112,6 +112,9 @@ a { color: var(--accent-text); text-underline-offset: 3px; }
 .country-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 1px 2px #172b4505; }
 .country-tabs button { min-width: 108px; min-height: 42px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); padding: 8px 18px; font-size: 14px; font-weight: 550; transition: background .16s, color .16s; }
 .country-tabs button:hover { color: var(--text); background: var(--surface-soft); }
+.country-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.country-tabs button svg { flex: none; }
+.country-flag { border-radius: 2px; box-shadow: 0 0 0 1px var(--border); }
 .country-tabs button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-soft); }
 .navigation-note { margin-left: auto; color: var(--muted); font-size: 14px; }
 .map-area { flex: 1; position: relative; min-height: 180px; margin: 0 20px; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; isolation: isolate; box-shadow: var(--shadow); background: var(--map-water); }
