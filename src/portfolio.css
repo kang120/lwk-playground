@@ -16,7 +16,7 @@
   align-items: center;
   gap: 24px;
   min-height: 440px;
-  padding: clamp(26px, 6vw, 82px);
+  padding: clamp(20px, 4vw, 56px);
   overflow: hidden;
   border: 1px solid #9b83d480;
   border-radius: clamp(20px, 4vw, 42px);
@@ -49,7 +49,7 @@
 .portfolio-link:hover { background: #a3baff24; }
 .portfolio-portrait {
   position: relative;
-  padding: 4px;
+  padding: 2px;
   width: min(100%, 405px);
   aspect-ratio: 4 / 5;
   justify-self: center;
@@ -57,7 +57,7 @@
   background: linear-gradient(150deg, #a1ffe8, #b2a0ff 54%, #f39bc9);
   box-shadow: 0 0 60px #e5a8ff45, 0 18px 44px #080b2470;
 }
-.portfolio-portrait img { display: block; width: 100%; height: 100%; border-radius: 24px; object-fit: cover; object-position: center 64%; }
+.portfolio-portrait img { display: block; width: 100%; height: 100%; border-radius: 26px; object-fit: cover; object-position: center 64%; }
 
 .portfolio-section { margin-top: clamp(42px, 7vw, 88px); }
 .portfolio-section h2 { margin: 0 0 22px; font-size: clamp(1.9rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -.065em; }
