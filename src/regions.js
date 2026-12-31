@@ -3,7 +3,10 @@
 export const REGIONS = [
   { id: 'iceland', name: 'Iceland', bounds: [[63.25, -24.9], [66.75, -13.1]], center: [64.9, -19], zoom: 6, outline: '/assets/iceland.geo.json' },
   { id: 'singapore', name: 'Singapore', bounds: [[1.15, 103.59], [1.48, 104.12]], center: [1.315, 103.855], zoom: 11, outline: '/assets/singapore.geo.json' },
+  { id: 'xinjiang', name: 'Xin Jiang', bounds: [[34.35, 73.55], [49.25, 96.5]], center: [41.8, 85.025], zoom: 5, flag: 'china' },
+  { id: 'beijing', name: 'Bei Jing', bounds: [[39.4, 115.35], [41.1, 117.55]], center: [40.25, 116.45], zoom: 9, flag: 'china' },
 ];
+const flightRegions = REGIONS.filter(region => region.id === 'singapore' || region.id === 'iceland');
 export const ALL_LOCATIONS = { id: 'all', name: 'All locations', center: [20, 0], zoom: 1 };
 export const MAP_VIEWS = [...REGIONS, ALL_LOCATIONS];
 export const regionById = id => MAP_VIEWS.find(region => region.id === id) || REGIONS[0];
@@ -24,7 +27,7 @@ function isSingaporeIcelandTransit(point) {
   // Part of the November 20 flight falls inside the Iceland map's rectangular bounds.
   const southCoastFlight = day === '2026-11-20' && point.lat >= 63.25 && point.lat < 63.40
     && point.lng >= -20.06 && point.lng <= -19.55;
-  return offshoreApproach || southCoastFlight || !regionForLocation(point);
+  return offshoreApproach || southCoastFlight || !flightRegions.some(region => inRegion(point, region));
 }
 
 export function sessionsInRegion(sessions, region) {

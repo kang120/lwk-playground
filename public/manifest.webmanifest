@@ -3,7 +3,7 @@
   "name": "Iceland — My trip map",
   "short_name": "Iceland",
   "description": "Record your path and pin your photos.",
-  "start_url": "/",
+  "start_url": "/#trip",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f4f7fb",

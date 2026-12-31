@@ -37,8 +37,8 @@ export default function ManualTrackerSetup() {
     <ConnectionField label="URL" value={settings.url}/>
     <ConnectionField label="Username" value={settings.username}/>
     <ConnectionField label="Password" value={settings.password} secret/>
-    <ConnectionField label="HTTP Headers" value={settings.httpHeaders} secret/>
-    <p className="connection-help">For HTTP Headers, copy and paste the entire line, including its name and colon. This header is required to connect to your private site.</p>
+    {settings.httpHeaders && <><ConnectionField label="HTTP Headers" value={settings.httpHeaders} secret/>
+    <p className="connection-help">For HTTP Headers, copy and paste the entire line, including its name and colon. This header is required to connect to your private site.</p></>}
     <ConnectionField label="Device ID" value={settings.deviceId}/>
     <ConnectionField label="Tracker ID" value={settings.tid}/>
     <details><summary>Location detail settings</summary><p>For a more detailed path, set <strong>locatorInterval</strong> to <strong>{settings.locatorInterval} seconds</strong> and <strong>locatorDisplacement</strong> to <strong>{settings.locatorDisplacement} metres</strong>. Leave payload encryption empty, remote commands off, and remote configuration off. The connection uses HTTPS.</p></details>

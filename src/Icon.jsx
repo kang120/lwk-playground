@@ -14,6 +14,11 @@ export default function Icon({ name, size = 19 }) {
     clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
     sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></>,
     moon: <path d="M20.8 13.1A8.9 8.9 0 0 1 10.9 3.2 9 9 0 1 0 20.8 13.1Z"/>,
+    logout: <path d="M10 17l5-5-5-5m5 5H3m11-8h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>,
+    wallet: <path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m18 6h-4a2 2 0 0 0 0 4h4"/>,
+    pencil: <path d="m14 6 4 4m-8 9-5 1 1-5L16 5a2.8 2.8 0 0 1 4 4L10 19Z"/>,
+    plus: <path d="M12 5v14M5 12h14"/>,
+    rename: <path d="M6 6h12m-6 0v12m-3 0h6M6 6v3m12-3v3"/>,
     archive: <><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v12h14V8m-10 4h6"/></>,
     route: <><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M5 8v7a3 3 0 0 0 3 3h9"/></>,
     map: <><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Z"/><path d="M9 3v16M15 5v16"/></>,
@@ -27,6 +32,15 @@ export default function Icon({ name, size = 19 }) {
 }
 
 export function CountryFlag({ country }) {
+  if (country === 'china') return <svg className="country-flag" width="20" height="14" viewBox="0 0 30 20" aria-hidden="true">
+    <path fill="#de2910" d="M0 0h30v20H0z"/>
+    <g fill="#ffde00">
+      <path d="m5 2 .71 2.18H8L6.15 5.53l.7 2.18L5 6.36 3.15 7.71l.7-2.18L2 4.18h2.29z"/>
+      {[[10, 2, 240], [12, 4, 261], [12, 7, 286], [10, 9, 309]].map(([x, y, angle]) =>
+        <path key={y} d="m0-1 .24.73H1l-.62.45.24.73L0 .46l-.62.45.24-.73L-1-.27h.76z"
+          transform={`translate(${x} ${y}) rotate(${angle})`}/>)}
+    </g>
+  </svg>;
   if (country === 'iceland') return <svg className="country-flag" width="20" height="14" viewBox="0 0 25 18" aria-hidden="true">
     <path fill="#02529c" d="M0 0h25v18H0z"/>
     <path fill="#fff" d="M7 0h4v18H7zM0 7h25v4H0z"/>

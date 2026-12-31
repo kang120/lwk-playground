@@ -5,28 +5,37 @@ import './portfolio.css';
 const linkedin = 'https://www.linkedin.com/in/weikang120/';
 const projects = [
   {
-    title: 'Multimodal AI agent',
-    description: 'Built an internal AI agent that handles image recognition, natural language, and video understanding. Used AWS Lambda to connect the agent with other microservices.',
-    stack: ['Gemini 1.5 Pro', 'GPT-4o', 'AWS Lambda'],
-    diagram: ['Image', 'Language', 'Video'],
-    center: 'AI agent',
+    title: 'Personal Website',
+    description: <>This site brings together my portfolio, <a href="#trip">travel routes</a>, and an <a href="#exchange">SGD-to-MYR converter</a>.</>,
+    diagram: ['Portfolio', 'Travel routes', 'Exchange rates'],
+    center: 'Website',
   },
   {
-    title: 'Cloud SaaS migration',
-    description: 'Helped move web applications to a SaaS model to improve scalability and accessibility. Implemented single sign-on to simplify access and strengthen authentication.',
-    stack: ['.NET Core', 'PostgreSQL', 'AWS'],
-    diagram: ['Web app', 'Single sign-on', 'Database'],
-    center: 'Cloud SaaS',
+    title: 'WK Codex',
+    description: 'A Windows desktop app for running Codex sessions. Submit prompts, follow progress, and review responses and file changes in one window. An animated office shows when Codex is researching, coding, or testing.',
+    diagram: ['Prompts', 'Session activity', 'File changes'],
+    center: 'Desktop app',
   },
 ];
 
 const experience = [
   {
-    company: 'EF Software Pte Ltd', country: 'Singapore', dates: 'Oct 2023 – Present',
+    company: 'Certis Technology (Singapore) Pte Ltd', country: 'Singapore', dates: 'Jun 2025 – Present',
+    role: 'Software Engineer',
+    work: [
+      'Manage software and business development across Australia, Hong Kong, Thailand, and other markets.',
+      'Gather requirements, map operational workflows, and turn stakeholder needs into technical specifications, user stories, and acceptance criteria.',
+      'Deliver software through production deployment, manage AWS and Azure infrastructure, and maintain Git and CI/CD workflows.',
+      'Deploy applications to Azure Kubernetes Service (AKS) and Amazon Elastic Kubernetes Service (EKS).',
+    ],
+  },
+  {
+    company: 'EF Software Pte Ltd', country: 'Singapore', dates: 'Oct 2023 – Jun 2025',
     role: 'Software Engineer',
     work: [
       'Proposed and led a team initiative to integrate generative AI into company applications.',
-      'Built web applications for day-to-day facilities management and maintained CI/CD pipelines for cloud releases.',
+      'Built high-performance web applications for day-to-day facilities management and maintained version control and CI/CD pipelines for cloud releases.',
+      'Helped migrate web applications to a SaaS model to improve scalability and accessibility.',
     ],
   },
   {
@@ -40,10 +49,10 @@ const experience = [
 ];
 
 const skills = [
-  ['Frontend', 'React · Angular · TypeScript · JavaScript · Tailwind CSS · Sass'],
-  ['Backend', '.NET Core · Node.js · Spring Boot · MySQL · PostgreSQL'],
-  ['Cloud & delivery', 'AWS · Docker · Terraform · Git · Ubuntu · CI/CD'],
-  ['Generative AI', 'GPT-4o · Gemini 1.5 Pro · DeepSeek R1'],
+  ['Development', '.NET Core · React · MySQL · PostgreSQL · SQL Server · Git'],
+  ['Deployment', 'Docker · Kubernetes · Helm · Argo CD'],
+  ['Infrastructure', 'AWS · Azure · Terraform'],
+  ['AI tools', 'Codex'],
 ];
 
 export default function Portfolio() {
@@ -56,7 +65,7 @@ export default function Portfolio() {
         <div className="portfolio-intro">
           <p className="portfolio-role">Software Engineer</p>
           <h1 id="portfolio-name">Lee <span>Wei Kang</span></h1>
-          <p className="portfolio-lede">I build web applications for facilities management and integrate generative AI into the tools teams use every day.</p>
+          <p className="portfolio-lede">I have four years of experience building high-performance web applications. My work spans requirements, development, CI/CD, and cloud infrastructure managed as code.</p>
           <div className="portfolio-actions">
             <button className="portfolio-primary" type="button" onClick={() => workHeading.current.focus()}>Explore projects</button>
             <a className="portfolio-link" href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
@@ -76,7 +85,6 @@ export default function Portfolio() {
             <div className="portfolio-project-copy">
               <h3>{project.title}</h3>
               <p>{project.description}</p>
-              <ul className="portfolio-stack" aria-label="Technologies">{project.stack.map(tool => <li key={tool}>{tool}</li>)}</ul>
             </div>
           </article>)}
         </div>

@@ -4,6 +4,7 @@ import { ALL_LOCATIONS, MAP_VIEWS, REGIONS, initialRegion, inRegion, regionById,
 import { focusAllLocations, focusRegion, fullPathBounds, resizeRegion } from '../src/map-view.js';
 const iceland = regionById('iceland'), singapore = regionById('singapore');
 const reykjavik = { lat: 64.1466, lng: -21.9426 }, marinaBay = { lat: 1.283, lng: 103.86 };
+const urumqi = { lat: 43.825, lng: 87.617 }, centralBeijing = { lat: 39.914, lng: 116.391 };
 
 test('country areas select their own locations, including the coastal islands, and reject invalid points', () => {
   assert.equal(inRegion(reykjavik, iceland), true); assert.equal(inRegion(reykjavik, singapore), false);
@@ -11,6 +12,10 @@ test('country areas select their own locations, including the coastal islands, a
   assert.equal(regionForLocation({ lat: 1.25, lng: 103.83 }), singapore);
   assert.equal(regionForLocation({ lat: 1.41, lng: 104.07 }), singapore);
   assert.equal(regionForLocation({ lat: 51.5, lng: -0.1 }), undefined);
+  assert.equal(regionForLocation(urumqi).id, 'xinjiang');
+  assert.equal(regionForLocation(centralBeijing).id, 'beijing');
+  assert.equal(inRegion(urumqi, regionById('beijing')), false);
+  assert.equal(inRegion(centralBeijing, regionById('xinjiang')), false);
   for (const location of [null, { lat: NaN, lng: 103.8 }, { lat: 100, lng: 103.8 }]) assert.equal(inRegion(location, singapore), false);
 });
 
@@ -30,8 +35,10 @@ test('country preference survives reload, with safe fallback when storage is blo
   assert.equal(initialRegion({ getItem: () => null }), 'iceland');
   assert.equal(initialRegion({ getItem: () => 'removed-country' }), 'iceland');
   assert.equal(initialRegion({ getItem: () => { throw new Error('Blocked'); } }), 'iceland');
-  assert.deepEqual(REGIONS.map(region => region.name), ['Iceland', 'Singapore']);
-  assert.deepEqual(MAP_VIEWS.map(region => region.name), ['Iceland', 'Singapore', 'All locations']);
+  assert.equal(initialRegion({ getItem: () => 'xinjiang' }), 'xinjiang');
+  assert.equal(initialRegion({ getItem: () => 'beijing' }), 'beijing');
+  assert.deepEqual(REGIONS.map(region => region.name), ['Iceland', 'Singapore', 'Xin Jiang', 'Bei Jing']);
+  assert.deepEqual(MAP_VIEWS.map(region => region.name), ['Iceland', 'Singapore', 'Xin Jiang', 'Bei Jing', 'All locations']);
 });
 
 test('all locations retains the full route outside both country areas without joining gaps', () => {
@@ -57,7 +64,7 @@ test('the full-trip extent includes GPS and photo-only places and ignores invali
 
 test('the Singapore to Iceland flight fixes are hidden without discarding local or other date records', () => {
   const outbound = { ...marinaBay, timestamp: '2026-11-19T12:00:00Z' };
-  const transit = { lat: 31, lng: 73, timestamp: '2026-11-19T17:00:00Z' };
+  const transit = { ...urumqi, timestamp: '2026-11-19T17:00:00Z' };
   const offshore = { lat: 63.87, lng: -22.1, timestamp: '2026-11-20T13:00:00Z' };
   const southCoastFlight = { lat: 63.32, lng: -19.83, timestamp: '2026-11-20T13:03:00Z' };
   const arrival = { lat: 63.99, lng: -22.62, timestamp: '2026-11-20T14:00:00Z' };
@@ -65,6 +72,8 @@ test('the Singapore to Iceland flight fixes are hidden without discarding local 
   const sessions = [{ id: 'trip', points: [outbound, transit, offshore, southCoastFlight, arrival, coastalVisit] }];
   assert.deepEqual(sessionsInRegion(sessions, ALL_LOCATIONS).map(({ points }) => points), [[outbound], [arrival, coastalVisit]]);
   assert.deepEqual(sessionsInRegion(sessions, iceland).flatMap(({ points }) => points), [arrival, coastalVisit]);
+  const chinaVisit = { ...urumqi, timestamp: '2026-12-01T10:00:00Z' };
+  assert.deepEqual(sessionsInRegion([{ id: 'chain', points: [transit, chinaVisit, centralBeijing] }], regionById('xinjiang')).flatMap(({ points }) => points), [chinaVisit]);
   assert.equal(sessions[0].points.length, 6);
 });
 

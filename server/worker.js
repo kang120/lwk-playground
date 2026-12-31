@@ -1,4 +1,6 @@
-﻿const encoder = new TextEncoder();
+﻿import { googleSession, handleAuth, isPrivateAsset } from './auth.js';
+
+const encoder = new TextEncoder();
 const publicDeviceId = '99DEF30C-4EFE-4A46-8123-1CE805739070';
 const publicDeviceLabel = 'iPhone 14 Pro Max';
 export class HttpError extends Error {
@@ -23,13 +25,13 @@ export async function trackerPassword(serviceToken) {
   const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode('iceland-owntracks-ingest-v1')));
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
-export async function ownTracksConfig(origin, serviceToken) {
+export async function ownTracksConfig(origin, serviceToken, includeSitesHeader = true) {
   if (!serviceToken) throw new HttpError(503, 'The iPhone connection has not been configured on this server.');
   return {
     _type: 'configuration', mode: 3, auth: true,
     username: 'iceland', password: await trackerPassword(serviceToken),
     url: origin + '/api/owntracks', deviceId: 'iphone', tid: 'IS',
-    httpHeaders: 'OAI-Sites-Authorization: Bearer ' + serviceToken,
+    ...(includeSitesHeader ? { httpHeaders: 'OAI-Sites-Authorization: Bearer ' + serviceToken } : {}),
     monitoring: 0, locatorInterval: 30, locatorDisplacement: 25,
     ignoreInaccurateLocations: 100, days: 30, positions: 5000,
     extendedData: false, cmd: false, allowRemoteLocation: false,
@@ -38,13 +40,18 @@ export async function ownTracksConfig(origin, serviceToken) {
 }
 async function requireTracker(request, env) {
   if (!env.OWNTRACKS_SERVICE_TOKEN) throw new HttpError(503, 'Tracker connection is not configured.');
-  const header = request.headers.get('authorization') || '';
-  let credentials = '';
-  try { if (header.startsWith('Basic ') && header.length < 1024) credentials = atob(header.slice(6)); } catch {}
   const expected = 'iceland:' + await trackerPassword(env.OWNTRACKS_SERVICE_TOKEN);
-  if (!await equalSecret(credentials, expected)) throw new HttpError(401, 'Tracker authentication failed.');
+  if (!await equalSecret(basicCredentials(request), expected)) throw new HttpError(401, 'Tracker authentication failed.');
+}
+function basicCredentials(request) {
+  const header = request.headers.get('authorization') || '';
+  try { if (header.startsWith('Basic ') && header.length < 1024) return atob(header.slice(6)); } catch {}
+  return '';
 }
 function isTrackerOwner(request, env) {
+  if (env.HOSTING_PROVIDER === 'cloudflare') {
+    return Boolean(env.TRACKER_ADMIN_PASSWORD) && equalSecret(basicCredentials(request), 'owner:' + env.TRACKER_ADMIN_PASSWORD);
+  }
   return Boolean(env.TRACKER_OWNER_ID && request.headers.get('oai-authenticated-user-id') === env.TRACKER_OWNER_ID);
 }
 async function readJson(request) {
@@ -111,6 +118,7 @@ async function exchangeHistory() {
 
 export async function handleApi(request, env) {
   const url = new URL(request.url);
+  if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env);
   if (url.pathname === '/api/owntracks') {
     if (request.method !== 'POST') return json({ error: 'Use POST for tracker updates.' }, 405, { Allow: 'POST' });
     await requireTracker(request, env);
@@ -129,16 +137,25 @@ export async function handleApi(request, env) {
   }
   if (request.method !== 'GET') return json({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
   if (url.pathname === '/api/exchange/sgd-myr') return exchangeHistory();
+  if (['/api/tracker/status', '/api/tracker/points'].includes(url.pathname) && !await googleSession(request, env)) {
+    return json({ error: 'Sign in with Google to view Trip.' }, 401);
+  }
   if (url.pathname === '/api/tracker/config' || url.pathname === '/api/tracker/settings') {
-    if (!isTrackerOwner(request, env)) throw new HttpError(401, 'Tracker setup is available to the site owner.');
-    const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN);
+    const directHosting = env.HOSTING_PROVIDER === 'cloudflare';
+    if (!await isTrackerOwner(request, env)) {
+      return json({ error: 'Tracker setup is available to the site owner.' }, 401,
+        directHosting ? { 'WWW-Authenticate': 'Basic realm="Tracker setup"' } : {});
+    }
+    const config = await ownTracksConfig(url.origin, env.OWNTRACKS_SERVICE_TOKEN, !directHosting);
     return json(config, 200, url.pathname === '/api/tracker/config'
       ? { 'Content-Disposition': 'attachment; filename="Iceland-iPhone.otrc"', 'Content-Type': 'application/json; charset=utf-8' }
       : {});
   }
   if (url.pathname === '/api/tracker/status') {
     const status = await database(env).prepare('SELECT COUNT(*) AS count, MAX(observed_at) AS latest, MAX(received_at) AS received FROM tracker_points WHERE device = ?').bind(publicDeviceId).first();
-    return json({ canConfigure: isTrackerOwner(request, env), configured: !!env.OWNTRACKS_SERVICE_TOKEN, count: status.count, latest: status.latest, received: status.received });
+    return json({ canConfigure: await isTrackerOwner(request, env),
+      ownerPasswordLogin: env.HOSTING_PROVIDER === 'cloudflare' && !!env.TRACKER_ADMIN_PASSWORD,
+      configured: !!env.OWNTRACKS_SERVICE_TOKEN, count: status.count, latest: status.latest, received: status.received });
   }
   if (url.pathname === '/api/tracker/points') {
     const value = url.searchParams.get('after') || '0';
@@ -146,7 +163,7 @@ export async function handleApi(request, env) {
     const after = Number(value);
     if (!Number.isSafeInteger(after)) throw new HttpError(400, 'Invalid route cursor.');
     const { results } = await database(env).prepare(
-      'SELECT sequence,id,observed_at,latitude,longitude,accuracy,received_at FROM tracker_points WHERE device = ? AND sequence > ? ORDER BY sequence LIMIT 2001'
+      'SELECT sequence,id,observed_at,latitude,longitude,accuracy,received_at FROM tracker_points INDEXED BY tracker_points_device_sequence_idx WHERE device = ? AND sequence > ? ORDER BY sequence LIMIT 2001'
     ).bind(publicDeviceId, after).all();
     const rows = results.slice(0, 2000);
     return json({ points: rows.map(row => ({
@@ -162,6 +179,15 @@ export default {
     try {
       const pathname = new URL(request.url).pathname;
       if (pathname.startsWith('/api/')) return await handleApi(request, env);
+      const privateAsset = isPrivateAsset(pathname);
+      if (privateAsset && !await googleSession(request, env)) return json({ error: 'Sign in with Google to continue.' }, 401);
+      if (env.ASSETS) {
+        const asset = await env.ASSETS.fetch(request);
+        if (!privateAsset) return asset;
+        const response = new Response(asset.body, asset);
+        response.headers.set('Cache-Control', 'private, no-store');
+        return response;
+      }
       // Replaced at build time with a map of the compiled web app's static files.
       const file = ICELAND_ASSETS[pathname === '/' ? '/index.html' : pathname];
       if (!file || !['GET','HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
@@ -169,7 +195,7 @@ export default {
       return new Response(request.method === 'HEAD' ? null : bytes, { headers: {
         'Content-Type': file.type, 'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'Cache-Control': pathname === '/sw.js' || pathname === '/' || pathname.endsWith('.html') ? 'private, no-cache' : 'private, max-age=86400',
+        'Cache-Control': privateAsset ? 'private, no-store' : pathname === '/sw.js' || pathname === '/' || pathname.endsWith('.html') ? 'private, no-cache' : 'private, max-age=86400',
       } });
     } catch (error) {
       // Do not log request bodies, headers, coordinates, or configuration secrets.

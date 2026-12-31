@@ -4,7 +4,8 @@ A simple map with **iPhone tracker**, **Add photo**, and **Backup**.
 
 OwnTracks on iPhone records locations in the background and sends them to the
 private backend. Open the map to see the path and add photo pins.
-See [iPhone setup](docs/iphone-setup.md).
+Portfolio and Exchange are public. Trip and Finance require Google sign-in.
+[iPhone setup](docs/iphone-setup.md) · [Google OAuth and Cloudflare setup](docs/cloudflare-deployment.md#enable-google-sign-in-for-trip-and-finance)
 
 ## Local development (Node 22.16 or newer)
 
@@ -13,7 +14,8 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open `http://127.0.0.1:5173/`. The local server supplies a local-only owner identity,
+Open `http://127.0.0.1:5173/`. To open Trip, configure the local Google OAuth client
+from the deployment guide. The local server supplies a local-only tracker owner identity,
 uses SQLite under `.sites-runtime/`, and creates a temporary tracker credential in
 memory. It listens only on loopback and is not an iPhone-accessible production
 endpoint. Local test locations never go to the hosted database.
@@ -27,15 +29,15 @@ npm.cmd run preview
 The build writes the web app to `dist/client/` and an asset-embedded Cloudflare
 Worker to `dist/server/index.js`. No Worker dependencies are bundled. Sites
 provisions the `DB` D1 binding declared in `.openai/hosting.json` and applies the
-schema-only migration in `drizzle/` before deploying.
+schema migrations in `drizzle/` before deploying.
 
 ## Private hosting
 
-The Site stays owner-private. Browser requests use the platform's authenticated
-visitor identity. OwnTracks uses the platform service header plus a separate,
-HMAC-derived HTTP Basic password. Only authenticated browser visitors may read
-locations or download the configuration. A service token does not provide a
-browser identity. Location uploads acknowledge only successful durable writes;
+On Sites, the platform's authenticated owner identity authorizes tracker setup.
+On Cloudflare, tracker setup uses the tracker admin password. Google sign-in
+authorizes viewing Trip and reading locations. OwnTracks uploads use an
+HMAC-derived HTTP Basic password and, on Sites, the platform service header.
+Location uploads acknowledge only successful durable writes;
 retries deduplicate. No request payloads or credentials are logged.
 
 OwnTracks uploads and backup imports accept any finite, nonnegative accuracy in

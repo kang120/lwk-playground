@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .sites-runtime/
+.wrangler/
+.dev.vars*
 *.zip
 .env*
 android/

@@ -6,19 +6,21 @@
   "scripts": {
     "dev": "node --experimental-sqlite server/dev.mjs",
     "build": "vite build --configLoader native && node scripts/build-sw.mjs && node scripts/build-worker.mjs",
+    "build:cloudflare": "vite build --configLoader native && node scripts/build-sw.mjs",
     "preview": "node --experimental-sqlite server/dev.mjs --preview",
     "test": "node --experimental-sqlite --test tests/*.test.mjs"
   },
   "dependencies": {
-    "leaflet": "^1.9.4",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "fflate": "^0.8.3",
+    "leaflet": "^1.9.4",
     "maplibre-gl": "^6.19.0",
-    "@maplibre/maplibre-gl-leaflet": "^0.1.4"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "fake-indexeddb": "^6.2.5",
     "vite": "^6.4.0",
-    "fake-indexeddb": "^6.2.5"
+    "wrangler": "^4.177.0"
   }
 }

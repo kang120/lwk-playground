@@ -85,8 +85,6 @@
 .portfolio-project-copy { padding: clamp(18px, 3vw, 30px); }
 .portfolio-project h3, .portfolio-job h3, .portfolio-education h3 { margin: 0; font-size: 1.2rem; letter-spacing: -.025em; }
 .portfolio-project-copy p, .portfolio-job p, .portfolio-job li, .portfolio-details dd, .portfolio-education p { color: var(--text-secondary); line-height: 1.65; }
-.portfolio-stack { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; margin: 19px 0 0; list-style: none; }
-.portfolio-stack li { border-radius: 7px; padding: 5px 9px; background: var(--selection); color: var(--accent-text); font-size: .875rem; }
 .portfolio-timeline { border-top: 1px solid var(--border-strong); }
 .portfolio-job { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 18px 36px; padding: 25px 0; border-bottom: 1px solid var(--border); }
 .portfolio-job p { margin: 4px 0; }
